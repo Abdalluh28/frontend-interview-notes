@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 3_Layout 3 — CSS Grid: tracks, fr, repeat/minmax, auto-fit vs auto-fill, placement, template areas, subgrid; Grid vs Flexbox; multi-column
+  Open in a browser and resize the window. Play: https://cssgridgarden.com
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Grids
+        https://css-tricks.com/snippets/css/complete-guide-grid/
+  (merged from _original/notes4.js and notes5.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3_Layout 3 — Grid</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .grid { display: grid; gap: 8px; background: #f0f4f8; padding: 8px; margin-bottom: 8px; }
+    .g1 { grid-template-columns: 200px 1fr 2fr; }               /* fixed + fractions of the rest */
+    .g2 { grid-template-columns: repeat(4, 1fr); }
+    .g2 .wide { grid-column: span 2; }                          /* takes 2 columns */
+    .g2 .tall { grid-row: span 2; }                             /* takes 2 rows */
+    .g2 .lines { grid-column: 1 / -1; }                         /* from first line to last line = full row */
+
+    .fit  { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }   /* responsive, no media queries */
+    .fill { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas:
+        "header header"
+        "sidebar main"
+        "footer footer";
+      gap: 8px;
+      height: 260px;
+    }
+    .layout > * { padding: 8px; border-radius: 4px; }
+    .layout header { grid-area: header; background: #ccfbf1; }
+    .layout aside  { grid-area: sidebar; background: #fde68a; }
+    .layout main   { grid-area: main; background: #e0e7ff; }
+    .layout footer { grid-area: footer; background: #fecaca; }
+    @media (max-width: 600px) {          /* stack everything on small screens: change only the areas */
+      .layout { grid-template-columns: 1fr; grid-template-areas: "header" "main" "sidebar" "footer"; height: auto; }
+    }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .card { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 4px; border: 1px solid #9aa5b1; padding: 8px; border-radius: 6px; background: #fff; }
+    .card h3 { margin: 0; font-size: 1rem; }
+    .card button { justify-self: start; }
+
+    .newspaper { columns: 2 200px; column-gap: 2rem; column-rule: 1px solid #cbd2d9; }
+  </style>
+</head>
+<body>
+  <h1>Layout 3 — CSS Grid</h1>
+
+  <!--
+    ============================================================
+    WHAT GRID IS
+    A TWO-dimensional layout: rows AND columns at the same time. You define
+    the TRACKS on the container, then items fill the cells automatically or
+    are placed explicitly.
+    display: grid | inline-grid on the CONTAINER; direct children = grid items.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    DEFINING TRACKS
+    grid-template-columns: 200px 1fr 2fr
+      fr = a FRACTION of the free space (after fixed tracks and gaps)
+    repeat(4, 1fr)            4 equal columns
+    minmax(200px, 1fr)        at least 200px, at most 1fr
+    grid-template-rows: auto 1fr auto
+    grid-auto-rows: minmax(100px, auto)   size of rows created automatically
+    grid-auto-flow: row (default) | column | dense (fill holes)
+    gap / row-gap / column-gap    (grid-gap / grid-column-gap are the OLD names)
+    ============================================================
+  -->
+  <section>
+    <h2>200px 1fr 2fr</h2>
+    <div class="demo">
+      <div class="grid g1"><div class="box">200px</div><div class="box">1fr</div><div class="box">2fr</div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    PLACING ITEMS (lines are numbered from 1; -1 = the last line)
+    grid-column: 2 / 4      from line 2 to line 4 (2 columns)
+    grid-column: span 2     take 2 columns wherever it lands
+    grid-column: 1 / -1     full width
+    grid-row: 1 / 3
+    grid-area: row-start / col-start / row-end / col-end   (or a NAME, below)
+    ============================================================
+  -->
+  <section>
+    <h2>span and line numbers (repeat(4, 1fr))</h2>
+    <div class="demo">
+      <div class="grid g2">
+        <div class="box wide">span 2 columns</div><div class="box tall">span 2 rows</div><div class="box">C</div>
+        <div class="box">D</div><div class="box">E</div><div class="box">F</div>
+        <div class="box lines">grid-column: 1 / -1 (full row)</div>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    auto-fit vs auto-fill (responsive grid without media queries)
+    repeat(auto-fit, minmax(140px, 1fr)): as many 140px+ columns as fit;
+      when there are FEW items, the empty tracks COLLAPSE and items stretch
+      to fill the row.
+    repeat(auto-fill, minmax(140px, 1fr)): same, but empty tracks are KEPT,
+      so few items stay at their size (the row keeps "ghost" columns).
+    Most product/card grids: auto-fit.
+    ============================================================
+  -->
+  <section>
+    <h2>auto-fit (items stretch) vs auto-fill (empty tracks kept) — only 2 items</h2>
+    <div class="demo">
+      <p class="label">auto-fit</p>
+      <div class="grid fit"><div class="box">Item 1</div><div class="box">Item 2</div></div>
+      <p class="label">auto-fill</p>
+      <div class="grid fill"><div class="box">Item 1</div><div class="box">Item 2</div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    TEMPLATE AREAS — draw the layout with names
+    grid-template-areas: "header header" "sidebar main" "footer footer";
+    each item: grid-area: header;  ("." = an empty cell)
+    Responsive: only redefine the areas inside a media query (resize below 600px).
+    ============================================================
+  -->
+  <section>
+    <h2>grid-template-areas (resize below 600px)</h2>
+    <div class="demo layout">
+      <header>header</header>
+      <aside>sidebar</aside>
+      <main>main</main>
+      <footer>footer</footer>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    ALIGNMENT IN GRID
+    justify-items / align-items   align items INSIDE their cells (inline / block axis)
+    place-items: center           both at once -> centers every item in its cell
+    justify-content / align-content  align the whole GRID inside the container
+                                     (when tracks are smaller than the container)
+    justify-self / align-self     one item
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    SUBGRID — children line up with the PARENT grid's tracks
+    Classic problem: cards in a row with titles of different lengths -> the
+    buttons don't line up. Each card: grid-template-rows: subgrid;
+    grid-row: span 3; -> title, text and button rows align ACROSS cards.
+    ============================================================
+  -->
+  <section>
+    <h2>subgrid — buttons line up across cards</h2>
+    <div class="demo">
+      <div class="cards">
+        <article class="card"><h3>Mango</h3><p>Short text.</p><button type="button">Add</button></article>
+        <article class="card"><h3>Apples with a much longer title here</h3><p>A longer description that takes more lines than the others.</p><button type="button">Add</button></article>
+        <article class="card"><h3>Kiwi</h3><p>Medium text here.</p><button type="button">Add</button></article>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GRID vs FLEXBOX
+    Flexbox: ONE dimension, content-out (item sizes come from content):
+             navbars, toolbars, a row of tags, centering, a media object.
+    Grid:    TWO dimensions, layout-in (you define tracks, items fit them):
+             page layouts, card galleries, dashboards, forms in columns.
+    They combine: a grid page layout whose cells contain flex components.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    MULTI-COLUMN LAYOUT (for TEXT, not for layouts)
+    columns: 2 200px;  (column-count + column-width) column-gap, column-rule
+    Content flows down the first column then into the next, like a
+    newspaper. break-inside: avoid keeps a block in one column.
+    ============================================================
+  -->
+  <section>
+    <h2>Multi-column text</h2>
+    <div class="demo newspaper">
+      <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Quibusdam, voluptate. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - 1fr can overflow with long content (fr has an implicit min of auto) ->
+      minmax(0, 1fr) to allow shrinking.
+    - auto-fit vs auto-fill only differ when there are fewer items than columns.
+    - Only DIRECT children are grid items (or use subgrid / display: contents).
+    - Line numbers start at 1, and -1 is the last LINE (not the last column).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: What is the fr unit?
+    A: A fraction of the remaining free space in the grid container after
+       fixed tracks and gaps.
+
+    Q: auto-fit vs auto-fill?
+    A: Both create as many columns as fit; auto-fit collapses empty tracks so
+       items stretch, auto-fill keeps empty tracks.
+
+    Q: How do you make a responsive card grid without media queries?
+    A: grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)).
+
+    Q: What are grid-template-areas good for?
+    A: Naming regions of a layout and rearranging them per breakpoint by only
+       changing the area strings.
+
+    Q: Grid or Flexbox?
+    A: Grid for two-dimensional layouts; Flexbox for one-dimensional rows or
+       columns of items; often combined.
+    ============================================================
+  -->
+</body>
+</html>

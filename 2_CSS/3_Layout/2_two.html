@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 3_Layout 2 — Flexbox: axes, container & item properties, flex shorthand, common patterns
+  Open in a browser and resize the window. Play: https://flexboxfroggy.com
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Flexbox
+        https://css-tricks.com/snippets/css/a-guide-to-flexbox/
+  (merged from _original/notes4.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3_Layout 2 — Flexbox</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .row { display: flex; gap: 8px; background: #f0f4f8; padding: 8px; margin-bottom: 8px; min-height: 70px; }
+    .between { justify-content: space-between; align-items: center; }
+    .column { flex-direction: column; }
+    .wrap { flex-wrap: wrap; }
+    .wrap .box { flex: 1 1 160px; }            /* grow, shrink, start at 160px -> wraps responsively */
+
+    .grow .a { flex: 1; }                      /* flex: 1 = 1 1 0% -> takes the free space */
+    .grow .b { flex: 2; }                      /* twice as much free space as .a */
+    .grow .c { flex: 0 0 120px; }              /* fixed: don't grow, don't shrink */
+
+    .auto-margin .push { margin-left: auto; }  /* pushes itself (and the rest) to the far end */
+    .self .box:nth-child(2) { align-self: flex-end; }
+
+    .nav { display: flex; align-items: center; gap: 16px; padding: 8px 12px; background: #0f766e; color: #fff; border-radius: 8px; }
+    .nav .logo { font-weight: 700; }
+    .nav ul { display: flex; gap: 12px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+    .nav a { color: #fff; }
+
+    .media { display: flex; gap: 12px; align-items: flex-start; }
+    .media .avatar { flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #a5b4fc; }
+
+    .page { display: flex; flex-direction: column; height: 200px; border: 1px solid #9aa5b1; }
+    .page main { flex: 1; overflow: auto; padding: 6px; }   /* fills the remaining height */
+    .page header, .page footer { background: #fde68a; padding: 6px; }
+
+    .shrink-bug .box { flex: 1; }
+    .shrink-bug .long { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <h1>Layout 2 — Flexbox</h1>
+
+  <!--
+    ============================================================
+    WHAT FLEXBOX IS
+    A ONE-dimensional layout: items in a ROW or a COLUMN. Great for
+    components: navbars, toolbars, cards, centering, spacing items.
+    display: flex on the CONTAINER -> its DIRECT children become flex items.
+
+    TWO AXES
+    main axis  = the direction of flex-direction (row: horizontal)
+    cross axis = perpendicular to it (row: vertical)
+    justify-* works on the MAIN axis, align-* on the CROSS axis.
+    flex-direction: column swaps them (justify-content becomes vertical!).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    CONTAINER PROPERTIES
+    display: flex | inline-flex
+    flex-direction: row (default) | row-reverse | column | column-reverse
+    flex-wrap: nowrap (default: items shrink to fit one line) | wrap
+    flex-flow: row wrap   (shorthand)
+    justify-content (main): flex-start | center | flex-end | space-between |
+                            space-around | space-evenly
+    align-items (cross, per line): stretch (default: equal heights!) |
+                            flex-start | center | flex-end | baseline
+    align-content (cross, the LINES when wrapping): like justify-content
+    gap: 1rem   space BETWEEN items (row-gap / column-gap) — use instead of margins
+    ============================================================
+  -->
+  <section>
+    <h2>justify-content: space-between + align-items: center</h2>
+    <div class="demo">
+      <div class="row between"><div class="box">A</div><div class="box">B (taller<br>item)</div><div class="box">C</div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    ITEM PROPERTIES
+    flex-grow    share of the FREE space it takes (0 default: doesn't grow)
+    flex-shrink  how much it shrinks when space is missing (1 default; 0 = never)
+    flex-basis   the starting size before growing/shrinking (auto default:
+                 its width or content size)
+    flex: grow shrink basis   (SHORTHAND — use it)
+      flex: 1        = 1 1 0%   all items share the space equally
+      flex: auto     = 1 1 auto grow/shrink from their content size
+      flex: none     = 0 0 auto rigid
+      flex: 0 0 200px  fixed 200px
+    align-self   override align-items for one item
+    order        visual order (⚠ doesn't change keyboard/screen reader order)
+    margin-left: auto (or margin-inline-start) pushes an item to the end:
+                 the classic "logo left, links right" trick
+    ============================================================
+  -->
+  <section>
+    <h2>flex: 1 / flex: 2 / flex: 0 0 120px</h2>
+    <div class="demo">
+      <div class="row grow"><div class="box a">flex: 1</div><div class="box b">flex: 2</div><div class="box c">0 0 120px</div></div>
+      <div class="row auto-margin"><div class="box">Logo</div><div class="box push">margin-left: auto</div><div class="box">Login</div></div>
+      <div class="row self"><div class="box">A</div><div class="box">align-self: flex-end</div><div class="box">C</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>flex-wrap: wrap + flex: 1 1 160px — responsive cards without media queries</h2>
+    <div class="demo">
+      <div class="row wrap"><div class="box">Card 1</div><div class="box">Card 2</div><div class="box">Card 3</div><div class="box">Card 4</div><div class="box">Card 5</div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    COMMON PATTERNS
+    1. Navbar: logo left, links right   (margin-left: auto)
+    2. Media object: avatar + text      (avatar flex-shrink: 0)
+    3. Full-height page: header / main (flex: 1) / footer in a column
+    4. Center anything: display: flex; justify-content: center; align-items: center;
+    5. Equal-height cards in a row: align-items: stretch (the default)
+    ============================================================
+  -->
+  <section>
+    <h2>Patterns</h2>
+    <div class="demo">
+      <nav class="nav" aria-label="Demo">
+        <span class="logo">El Fakahany</span>
+        <ul><li><a href="#shop">Shop</a></li><li><a href="#orders">Orders</a></li><li><a href="#cart">Cart</a></li></ul>
+      </nav>
+      <br>
+      <div class="media"><div class="avatar"></div><p>Media object: the avatar never shrinks (flex-shrink: 0) while the long text takes the rest of the row and wraps nicely under itself.</p></div>
+      <br>
+      <div class="page"><header>header</header><main>main: flex: 1 fills the remaining height and scrolls if needed.</main><footer>footer</footer></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    THE min-width: auto TRAP
+    Flex items have min-width: auto by default = they refuse to shrink below
+    their content's size. A long word/URL or a nowrap text overflows the row
+    and ellipsis doesn't work. Fix: min-width: 0 on the item (min-height: 0
+    in column layouts with scrolling children).
+    ============================================================
+  -->
+  <section>
+    <h2>min-width: 0 lets a flex item shrink (ellipsis works)</h2>
+    <div class="demo">
+      <div class="row shrink-bug"><div class="box">Short</div><div class="box long">A_very_long_unbreakable_file_name_that_would_overflow_the_row.pdf</div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Only DIRECT children are flex items.
+    - justify-content didn't center vertically -> with flex-direction: column
+      the axes swap.
+    - Items overflow instead of shrinking -> min-width: 0.
+    - Margins between items -> use gap.
+    - order / row-reverse change only the VISUAL order (accessibility).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: justify-content vs align-items?
+    A: justify-content aligns along the main axis (flex-direction);
+       align-items aligns along the cross axis.
+
+    Q: What does flex: 1 mean?
+    A: flex-grow 1, flex-shrink 1, flex-basis 0% — items share the free space
+       equally regardless of content size.
+
+    Q: How do you push one item to the right in a flex row?
+    A: margin-left: auto (margin-inline-start: auto) on that item.
+
+    Q: Why won't my text-overflow: ellipsis work inside a flex item?
+    A: Flex items default to min-width: auto; set min-width: 0.
+
+    Q: When Flexbox vs Grid?
+    A: Flexbox for one-dimensional flows (a row or column of items sized by
+       content); Grid for two-dimensional layouts (rows and columns together).
+    ============================================================
+  -->
+</body>
+</html>

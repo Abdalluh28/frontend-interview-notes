@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 6_Browser 1 — How the browser renders a page: critical rendering path, render-blocking resources,
+  script loading (defer / async / module), reflow vs repaint vs composite, layout thrashing, Core Web Vitals
+  Open in a browser; use DevTools > Performance to record the demo.
+  Docs: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path
+        https://web.dev/articles/rendering-performance
+        https://web.dev/articles/vitals
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6_Browser 1 — Rendering</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .track { position: relative; height: 40px; background: #f0f4f8; border-radius: 6px; margin: 6px 0; overflow: hidden; }
+    .ball { position: absolute; top: 5px; left: 0; width: 30px; height: 30px; border-radius: 50%; }
+    .by-left { background: #dc2626; }
+    .by-transform { background: #16a34a; }
+    .bars div { height: 10px; background: #a5b4fc; margin: 2px 0; }
+    #thrash-result { font-family: monospace; }
+  </style>
+  <!-- defer: download in parallel, run after the HTML is parsed, in order -->
+  <script defer src="data:text/javascript,window.__deferRan%20=%20true;"></script>
+</head>
+<body>
+  <h1>Browser 1 — How a page gets rendered</h1>
+
+  <!--
+    ============================================================
+    FROM URL TO PIXELS (the short version)
+    1. DNS lookup -> TCP + TLS connection -> HTTP request -> response (HTML)
+    2. The browser parses the HTML as it streams in.
+
+    THE CRITICAL RENDERING PATH
+    1. HTML -> DOM          (tree of nodes)
+    2. CSS  -> CSSOM        (tree of style rules)
+    3. DOM + CSSOM -> RENDER TREE  (only VISIBLE nodes, with computed styles;
+                                    display:none elements aren't in it)
+    4. LAYOUT (reflow)      compute the geometry: size and position of every box
+    5. PAINT                fill in pixels: text, colors, borders, shadows, images
+                            (into layers)
+    6. COMPOSITE            the GPU combines layers in the right order on screen
+    JavaScript can change the DOM/CSSOM at any time and trigger steps 4-6 again.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    RENDER-BLOCKING & PARSER-BLOCKING
+    CSS is RENDER-BLOCKING: the browser won't paint until the CSS in <head>
+      is downloaded and parsed (otherwise you'd see unstyled content flash).
+      -> keep CSS small, critical CSS inline, the rest deferred.
+    A classic <script src> is PARSER-BLOCKING: HTML parsing STOPS while the
+      script downloads and runs (the script might use document.write or read
+      the DOM). That's why old advice was "put scripts at the end of body".
+
+    Script loading attributes:
+      <script src>           block parsing, download, run, continue
+      <script defer src>     download in parallel, run AFTER parsing finishes,
+                             IN ORDER, before DOMContentLoaded -> the default
+                             choice for app scripts
+      <script async src>     download in parallel, run AS SOON AS it arrives
+                             (pauses parsing then), order NOT guaranteed ->
+                             independent scripts: analytics, ads
+      <script type="module"> deferred by default (Vite uses this)
+    Resource hints: <link rel="preload" as="font">, preconnect, prefetch.
+
+    Events: DOMContentLoaded = DOM built (deferred scripts ran);
+            load = everything including images loaded.
+    ============================================================
+  -->
+  <section>
+    <h2>Script loading</h2>
+    <div class="demo">
+      <p id="defer-check">checking...</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    REFLOW vs REPAINT vs COMPOSITE (what a change costs)
+    LAYOUT / REFLOW (most expensive): geometry changes -> width, height,
+      margin, padding, top/left, font-size, adding/removing elements,
+      resizing the window, reading some properties (below). One element's
+      change can reflow its parents/children/siblings.
+    REPAINT: only appearance changes -> color, background, visibility,
+      box-shadow. No geometry, but pixels are redrawn.
+    COMPOSITE ONLY (cheapest): transform, opacity on their own layer ->
+      the GPU just moves/fades an existing layer.
+    -> animate transform/opacity (5_Modern_CSS/2), batch DOM changes,
+       use classes instead of many inline style changes.
+    The demo below moves two balls: red with `left` (layout every frame),
+    green with `transform` (composite only). On a fast PC both look smooth;
+    record with DevTools > Performance (CPU throttling 6x) to see the cost.
+    ============================================================
+  -->
+  <section>
+    <h2>left (layout) vs transform (composite)</h2>
+    <div class="demo">
+      <div class="track"><div class="ball by-left" id="ball-left"></div></div>
+      <div class="track"><div class="ball by-transform" id="ball-transform"></div></div>
+      <button type="button" id="animate">Animate both for 3s</button>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    LAYOUT THRASHING (forced synchronous layout)
+    Reading layout properties (offsetHeight, offsetWidth, getBoundingClientRect,
+    scrollTop, getComputedStyle) forces the browser to calculate layout NOW
+    if something changed. Alternating write -> read -> write -> read in a
+    loop forces a layout on EVERY iteration.
+    Fix: READ everything first, then WRITE everything
+    (or use requestAnimationFrame to batch writes).
+    ============================================================
+  -->
+  <section>
+    <h2>Layout thrashing — 300 bars</h2>
+    <div class="demo">
+      <button type="button" id="thrash">Interleaved read/write</button>
+      <button type="button" id="batch">Batched reads, then writes</button>
+      <p id="thrash-result">click a button</p>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    CORE WEB VITALS (how Google measures user experience)
+    LCP  Largest Contentful Paint: when the main content appears (< 2.5s)
+         -> fast server, optimized/preloaded hero image, less render-blocking CSS/JS
+    INP  Interaction to Next Paint: how fast the page responds to clicks/typing
+         (< 200ms) -> less JS on the main thread, break long tasks,
+         useTransition / useDeferredValue in React
+    CLS  Cumulative Layout Shift: content jumping around (< 0.1)
+         -> width/height on images, reserve space for ads/embeds, font-display
+    Measure: DevTools > Lighthouse, PageSpeed Insights, the web-vitals library.
+    ============================================================
+  -->
+
+  <script>
+    // defer check: the deferred script in <head> already ran before this inline script? (No:
+    // inline scripts run immediately during parsing; deferred ones run after parsing.)
+    document.getElementById("defer-check").textContent =
+      "While parsing, deferred script ran yet? " + Boolean(window.__deferRan);
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("defer-check").textContent +=
+        " → at DOMContentLoaded: " + Boolean(window.__deferRan) + " (defer runs after parsing, before DOMContentLoaded)";
+    });
+
+    // left vs transform
+    document.getElementById("animate").addEventListener("click", () => {
+      const left = document.getElementById("ball-left");
+      const tr = document.getElementById("ball-transform");
+      const max = left.parentElement.clientWidth - 30;
+      const start = performance.now();
+      function frame(now) {
+        const t = ((now - start) / 3000) % 1;
+        const x = Math.round(Math.sin(t * Math.PI) * max);
+        left.style.left = x + "px";                  // triggers layout
+        tr.style.transform = `translateX(${x}px)`;   // composite only
+        if (now - start < 3000) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+
+    // layout thrashing
+    const bars = document.getElementById("bars");
+    for (let i = 0; i < 300; i++) bars.appendChild(document.createElement("div"));
+    const items = [...bars.children];
+    const result = document.getElementById("thrash-result");
+
+    document.getElementById("thrash").addEventListener("click", () => {
+      const t0 = performance.now();
+      items.forEach((el) => {
+        const w = el.offsetWidth;              // READ (forces layout because of the previous write)
+        el.style.width = (w % 2 ? w - 1 : w + 1) + "px"; // WRITE
+      });
+      result.textContent = `interleaved: ${(performance.now() - t0).toFixed(1)} ms (a layout per bar)`;
+    });
+
+    document.getElementById("batch").addEventListener("click", () => {
+      const t0 = performance.now();
+      const widths = items.map((el) => el.offsetWidth);   // all READS first (one layout)
+      items.forEach((el, i) => {                          // then all WRITES
+        el.style.width = (widths[i] % 2 ? widths[i] - 1 : widths[i] + 1) + "px";
+      });
+      result.textContent = `batched: ${(performance.now() - t0).toFixed(1)} ms (one layout)`;
+    });
+  </script>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - A big synchronous <script> in <head> delays everything: use defer.
+    - async scripts that depend on each other break randomly (no order).
+    - Reading offsetHeight right after changing styles inside a loop -> thrashing.
+    - Animating top/left/width -> jank on low-end phones.
+    - Images without width/height -> layout shift (CLS).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: What happens when you type a URL and press Enter?
+    A: DNS lookup, TCP/TLS connection, HTTP request; the HTML response is
+       parsed into the DOM, CSS into the CSSOM, combined into the render tree,
+       then layout, paint and composite; scripts can modify it along the way.
+
+    Q: What is the critical rendering path?
+    A: The steps from HTML/CSS/JS to pixels: DOM, CSSOM, render tree, layout,
+       paint, composite. Optimizing it means less render-blocking CSS/JS.
+
+    Q: defer vs async?
+    A: Both download in parallel. defer runs after parsing, in order; async
+       runs as soon as it downloads, in any order.
+
+    Q: Reflow vs repaint?
+    A: Reflow recalculates geometry (expensive, can cascade); repaint redraws
+       pixels without geometry changes; transform/opacity can skip both.
+
+    Q: What is layout thrashing and how do you avoid it?
+    A: Interleaving DOM writes and layout reads forces repeated synchronous
+       layouts; batch all reads, then all writes (or use requestAnimationFrame).
+
+    Q: What are Core Web Vitals?
+    A: LCP (loading), INP (responsiveness), CLS (visual stability).
+    ============================================================
+  -->
+</body>
+</html>

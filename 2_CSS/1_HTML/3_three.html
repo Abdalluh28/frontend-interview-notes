@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 1_HTML 3 — Forms: labels, input types, built-in validation, fieldset, buttons, autocomplete
+  Open in a browser and try submitting the forms empty or with wrong values.
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms
+        https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1_HTML 3 — Forms</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    form { display: grid; gap: 10px; max-width: 420px; }
+    .field { display: grid; gap: 2px; }
+    input, select, textarea, button { font: inherit; padding: 6px 8px; }
+    .hint { font-size: 0.8rem; color: #52606d; }
+    /* :user-invalid = invalid AFTER the user interacted (not on page load) */
+    input:user-invalid, select:user-invalid { border: 2px solid #dc2626; }
+    input:user-valid { border: 2px solid #16a34a; }
+    fieldset { border: 1px solid #cbd2d9; border-radius: 6px; }
+    #result { font-family: monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>HTML 3 — Forms</h1>
+
+  <!--
+    ============================================================
+    THE FORM ELEMENT
+    <form action="/api/signup" method="post">
+    - action: where to send it; method: get (data in the URL, for search)
+      or post (data in the body, for creating/changing things)
+    - every field needs a NAME: that's the key sent to the server and the
+      key in new FormData(form)
+    - submitting happens on Enter in a field or a click on a submit button;
+      in JS/React you listen to the form's submit event (not the button click)
+      and call event.preventDefault() for client-side handling
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    LABELS — EVERY INPUT NEEDS ONE
+    <label for="email">Email</label> <input id="email">     (for = id)
+    or wrap:  <label>Email <input></label>
+    Why: screen readers read the label when the input is focused, and
+    clicking the label focuses the input (bigger click target, essential for
+    checkboxes). A placeholder is NOT a label (it disappears while typing,
+    low contrast).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    INPUT TYPES — pick the right one for free validation + mobile keyboards
+    text, email (checks @ format; email keyboard), password, tel (phone
+    keypad, no validation), url, number (min/max/step; avoid for IDs or
+    phone numbers), date, time, datetime-local, range, color, search,
+    checkbox, radio (same name = one group), file (accept=".pdf,image/*"),
+    hidden.
+    <select> + <option>, <textarea>, <datalist> (suggestions).
+    inputmode="numeric" shows a number keyboard on a TEXT input (good for
+    codes like OTPs that may start with 0).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    BUILT-IN VALIDATION (constraint validation)
+    required, minlength, maxlength, min, max, step, pattern="regex", type
+    The browser blocks submit and shows a message. CSS: :valid, :invalid,
+    :user-valid, :user-invalid. JS: input.validity, input.checkValidity(),
+    input.setCustomValidity("message"), form.reportValidity().
+    novalidate on the form turns the browser UI off (when a library like
+    react-hook-form shows its own messages) but the attributes still
+    describe the rules.
+    Client validation = UX only. The SERVER must validate again.
+    ============================================================
+  -->
+  <section>
+    <h2>Signup form with built-in validation</h2>
+    <div class="demo">
+      <form id="signup" action="#" method="post">
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" type="text" required minlength="2" autocomplete="name">
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required autocomplete="email" aria-describedby="email-hint">
+          <span class="hint" id="email-hint">We'll send the confirmation here.</span>
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone (Egypt)</label>
+          <input id="phone" name="phone" type="tel" pattern="01[0125][0-9]{8}" autocomplete="tel"
+                 title="11 digits starting with 010, 011, 012 or 015" placeholder="01012345678">
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+
+        <div class="field">
+          <label for="years">Years of experience</label>
+          <input id="years" name="years" type="number" min="0" max="40" step="1" value="0">
+        </div>
+
+        <div class="field">
+          <label for="role">Role</label>
+          <select id="role" name="role" required>
+            <option value="">Choose...</option>
+            <option value="frontend">Frontend</option>
+            <option value="backend">Backend</option>
+          </select>
+        </div>
+
+        <!-- a group of related controls: fieldset + legend (the legend labels the group) -->
+        <fieldset>
+          <legend>Work type</legend>
+          <label><input type="radio" name="workType" value="remote" checked> Remote</label>
+          <label><input type="radio" name="workType" value="hybrid"> Hybrid</label>
+          <label><input type="radio" name="workType" value="onsite"> On-site</label>
+        </fieldset>
+
+        <label><input type="checkbox" name="terms" required> I accept the terms</label>
+
+        <div>
+          <button type="submit">Create account</button>
+          <button type="reset">Reset</button>
+          <button type="button" id="fill">Fill with sample data</button>
+        </div>
+      </form>
+      <p class="label">Submitted data (via FormData):</p>
+      <output id="result" for="signup">nothing yet</output>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    BUTTONS
+    <button type="submit">  DEFAULT inside a form (!)
+    <button type="button">  does nothing by itself (JS actions: open modal,
+                            show password) -> always set it for non-submit buttons
+    <button type="reset">   resets fields to their initial values (rarely wanted)
+    disabled buttons can't be focused; for "loading" states consider
+    aria-disabled="true" + blocking the handler instead.
+
+    AUTOCOMPLETE — helps users and password managers:
+    name, email, tel, username, current-password, new-password,
+    one-time-code, street-address, postal-code, cc-number...
+    ============================================================
+  -->
+
+  <script>
+    // FormData reads every named field of a form (used by React 19 form actions too)
+    const form = document.getElementById("signup");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault(); // stay on the page for the demo
+      const data = Object.fromEntries(new FormData(form));
+      document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+    });
+    document.getElementById("fill").addEventListener("click", () => {
+      form.elements.name.value = "Abdo";
+      form.elements.email.value = "abdo@example.com";
+      form.elements.phone.value = "01012345678";
+      form.elements.password.value = "supersecret";
+      form.elements.role.value = "frontend";
+      form.elements.terms.checked = true;
+    });
+  </script>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Inputs without name are NOT included in the submitted data / FormData.
+    - A <button> without type inside a form SUBMITS it (classic bug:
+      "show password" button submits the form).
+    - Placeholder instead of label -> inaccessible.
+    - type="number" for phone numbers/IDs: drops leading zeros, adds
+      spinners, allows "e". Use type="tel" or inputmode="numeric".
+    - Radio buttons need the SAME name to form one group.
+    - checkbox value: unchecked boxes are not sent at all.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: How do you make form fields accessible?
+    A: A visible <label> tied with for/id (or wrapping), fieldset/legend for
+       groups, hints linked with aria-describedby, clear error messages.
+
+    Q: What HTML validation attributes do you know?
+    A: required, type (email, url, number), min/max/step, minlength/maxlength,
+       pattern; styled with :user-invalid, controlled with setCustomValidity.
+
+    Q: What's the default type of a button inside a form?
+    A: submit. Use type="button" for buttons that shouldn't submit.
+
+    Q: Is HTML validation enough?
+    A: No, it's UX; anyone can bypass it. The server validates too.
+
+    Q: GET vs POST forms?
+    A: GET puts data in the URL (search/filter, bookmarkable); POST sends it in
+       the body (create/change data, sensitive data).
+    ============================================================
+  -->
+</body>
+</html>

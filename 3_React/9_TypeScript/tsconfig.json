@@ -1,0 +1,15 @@
+{
+  // Lets the editor and `npm run typecheck` check these .tsx notes
+  // (React types come from node_modules at the root of 21_React).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["*.tsx"]
+}

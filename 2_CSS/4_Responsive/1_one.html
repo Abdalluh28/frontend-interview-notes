@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 4_Responsive 1 — Mobile-first, media queries, breakpoints, fluid sizing (min, max, clamp), container queries, user preferences
+  Open in a browser and resize the window (or DevTools > device toolbar, Ctrl+Shift+M).
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries
+  (merged from _original/notes1.js, notes5.js and notes7.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4_Responsive 1 — Responsive design</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    /* ---------- MOBILE-FIRST: base styles = small screens ---------- */
+    .products { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .bp-label::after { content: "base (mobile): 1 column"; }
+
+    /* then ADD rules as the screen gets wider (min-width) */
+    @media (min-width: 600px) {
+      .products { grid-template-columns: repeat(2, 1fr); }
+      .bp-label::after { content: "≥ 600px: 2 columns"; }
+    }
+    @media (min-width: 900px) {
+      .products { grid-template-columns: repeat(4, 1fr); }
+      .bp-label::after { content: "≥ 900px: 4 columns"; }
+    }
+
+    /* ---------- fluid values ---------- */
+    .fluid-title { font-size: clamp(1.25rem, 1rem + 2.5vw, 2.5rem); margin: 0; }   /* min 20px, max 40px, scales between */
+    .container { width: min(100% - 2rem, 700px); margin-inline: auto; background: #ccfbf1; padding: 8px; } /* never wider than 700px, 1rem gutters */
+    .min-size { width: max(200px, 40%); background: #fde68a; padding: 8px; margin-top: 8px; }             /* never smaller than 200px */
+    .fluid-padding { padding: clamp(8px, 3vw, 32px); background: #e0e7ff; margin-top: 8px; }
+
+    /* ---------- container queries: the CARD adapts to ITS space ---------- */
+    .card-wrap { container-type: inline-size; }       /* this element becomes a query container */
+    .product-card { display: grid; gap: 8px; border: 1px solid #9aa5b1; border-radius: 8px; padding: 8px; background: #fff; }
+    .product-card .thumb { background: #a5b4fc; aspect-ratio: 16 / 9; border-radius: 6px; }
+    @container (min-width: 380px) {                   /* when the CARD'S CONTAINER is >= 380px wide */
+      .product-card { grid-template-columns: 140px 1fr; align-items: center; }
+      .product-card .thumb { aspect-ratio: 1; }
+    }
+    .narrow { width: 260px; }
+    .wide { width: 100%; max-width: 560px; }
+
+    /* ---------- user preferences ---------- */
+    @media (prefers-color-scheme: dark) {
+      .scheme { background: #1f2933; color: #f0f4f8; }
+      .scheme::after { content: " (your system is in DARK mode)"; }
+    }
+    @media (prefers-color-scheme: light) {
+      .scheme::after { content: " (your system is in LIGHT mode)"; }
+    }
+    @media (hover: none) {
+      .hover-note::after { content: " — touch device: no hover, don't hide important actions behind :hover"; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Responsive 1 — Responsive design</h1>
+
+  <!--
+    ============================================================
+    RESPONSIVE DESIGN = one page that adapts to any screen
+    Ingredients:
+    1. <meta name="viewport" content="width=device-width, initial-scale=1"> (1_HTML/1)
+    2. FLUID layouts: %, fr, flex, grid auto-fit, max-width instead of fixed widths
+    3. Relative units: rem for text/spacing, ch for line length
+    4. Flexible media: img { max-width: 100%; height: auto } + srcset (1_HTML/2)
+    5. Media queries / container queries for the bigger changes
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    MOBILE-FIRST
+    Write the BASE styles for small screens (simplest layout: one column),
+    then ADD complexity with min-width media queries as space grows.
+    Why: smaller screens need less CSS, phones are most traffic, and it
+    forces you to prioritize content. Desktop-first uses max-width queries
+    and usually ends with more overrides.
+
+    MEDIA QUERY SYNTAX
+      @media (min-width: 768px) { ... }                 >= 768px
+      @media (max-width: 767px) { ... }                 <= 767px
+      @media (width >= 768px) { ... }                   modern range syntax
+      @media (768px <= width < 1024px) { ... }
+      @media (orientation: landscape) / (min-aspect-ratio: 16/9)
+      @media print { ... }                              print styles
+      @media screen and (min-width: 768px) { ... }      combine with "and"
+
+    BREAKPOINTS: choose them where YOUR content breaks, not by device names.
+    Common reference values: 480 / 640 / 768 / 1024 / 1280 px
+    (Tailwind: sm 640, md 768, lg 1024, xl 1280). Keep a few, consistently.
+    ============================================================
+  -->
+  <section>
+    <h2>Mobile-first grid — resize the window</h2>
+    <div class="demo">
+      <p class="label bp-label"></p>
+      <div class="products"><div class="box">1</div><div class="box">2</div><div class="box">3</div><div class="box">4</div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    FLUID SIZING WITHOUT MEDIA QUERIES: min(), max(), clamp()
+    min(a, b)    the SMALLER -> a MAXIMUM size: width: min(100%, 700px)
+    max(a, b)    the LARGER  -> a MINIMUM size: width: max(200px, 40%)
+    clamp(MIN, PREFERRED, MAX)   preferred value, but never below MIN or
+                 above MAX: font-size: clamp(1.25rem, 1rem + 2.5vw, 2.5rem)
+                 -> fluid typography. Mix rem into the preferred value
+                 (rem + vw) so zooming still works.
+    calc()       math with mixed units: calc(100% - 2rem)
+    ============================================================
+  -->
+  <section>
+    <h2>clamp / min / max</h2>
+    <div class="demo">
+      <p class="fluid-title">clamp() title grows with the window</p>
+      <div class="container">min(100% - 2rem, 700px): fluid, but capped at 700px</div>
+      <div class="min-size">max(200px, 40%): never below 200px</div>
+      <div class="fluid-padding">clamp() padding</div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    CONTAINER QUERIES — respond to the PARENT's size, not the screen
+    A card in a narrow sidebar and the same card in a wide main area need
+    different layouts at the SAME screen size. Media queries can't know that.
+      .wrapper { container-type: inline-size; }       (optionally container-name)
+      @container (min-width: 380px) { .card { ... } }
+    Units: cqi / cqw = 1% of the container's width.
+    Great for reusable components. Supported in all modern browsers.
+    ============================================================
+  -->
+  <section>
+    <h2>Container queries — the same card in a narrow and a wide container</h2>
+    <div class="demo">
+      <div class="card-wrap narrow"><article class="product-card"><div class="thumb"></div><div><strong>Mango</strong><br>60 EGP / kg</div></article></div>
+      <br>
+      <div class="card-wrap wide"><article class="product-card"><div class="thumb"></div><div><strong>Mango</strong><br>60 EGP / kg</div></article></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    USER PREFERENCE & DEVICE QUERIES
+    (prefers-color-scheme: dark)      system dark mode (or let users choose
+                                      and store it: 5_Modern_CSS/1 theming)
+    (prefers-reduced-motion: reduce)  remove/shorten animations (5_Modern_CSS/2)
+    (hover: hover) / (pointer: coarse) mouse vs touch: don't rely on :hover
+                                      for important actions on phones
+    (prefers-contrast: more)
+    ============================================================
+  -->
+  <section>
+    <h2>Preferences</h2>
+    <div class="demo">
+      <p class="scheme">prefers-color-scheme</p>
+      <p class="hover-note">hover capability</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    VIEWPORT UNIT PITFALLS
+    100vw includes the vertical scrollbar -> horizontal scroll. Use 100%.
+    100vh on mobile is taller than the visible area (browser UI bars) ->
+    min-height: 100dvh (dynamic), or svh (smallest) / lvh (largest).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    TESTING RESPONSIVE PAGES
+    DevTools device toolbar (Ctrl+Shift+M), then a REAL phone (touch, safe
+    areas, keyboard covering inputs). Check: no horizontal scroll, tap
+    targets big enough, text readable without zoom (16px+ inputs avoid iOS
+    zoom on focus), images not oversized.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Media queries "don't work" on phones -> missing viewport meta tag.
+    - Mixing min-width and max-width queries randomly -> overlapping rules.
+      Pick mobile-first (min-width) and stick to it.
+    - Fixed widths (width: 1200px) and fixed heights break small screens.
+    - clamp() with only vw breaks browser zoom -> combine rem + vw.
+    - Container queries need an ancestor with container-type; an element
+      can't query its own size.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: What is mobile-first?
+    A: Base styles target small screens; min-width media queries add layout
+       for larger screens. Less CSS for phones, simpler overrides.
+
+    Q: How do you make text scale with the screen?
+    A: clamp(min, preferred, max) with a preferred value like 1rem + 2vw.
+
+    Q: Media queries vs container queries?
+    A: Media queries respond to the viewport; container queries respond to
+       the size of a parent container, so components adapt to where they're placed.
+
+    Q: How do you pick breakpoints?
+    A: Where the content starts to look broken, using a small consistent set,
+       not specific device sizes.
+
+    Q: Why use 100dvh instead of 100vh on mobile?
+    A: 100vh ignores the browser's UI bars, so content gets hidden;
+       dvh follows the actually visible viewport.
+    ============================================================
+  -->
+</body>
+</html>

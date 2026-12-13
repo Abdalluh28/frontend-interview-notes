@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 1_HTML 2 — Links, images (responsive images, lazy loading), lists, tables
+  Open in a browser and read the source next to it.
+  Docs: https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a
+        https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images
+        https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/HTML_table_basics
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1_HTML 2 — Links, images, lists, tables</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #cbd2d9; padding: 6px 8px; text-align: start; }
+    thead th { background: #f0fdfa; }
+    caption { caption-side: top; text-align: start; font-weight: 600; padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <h1>HTML 2 — Links, images, lists, tables</h1>
+
+  <!--
+    ============================================================
+    LINKS <a>
+
+    href kinds:
+      https://example.com        absolute URL
+      /products                  root-relative (same site)
+      ../index.html              relative to the current file
+      #reviews                   jump to the element with id="reviews"
+      mailto:hr@company.com      email   |   tel:+201000000000  phone
+    target="_blank"   open in a new tab. Modern browsers add rel="noopener"
+                      behavior automatically (the new page can't control
+                      yours through window.opener); writing it is still common.
+    download          download instead of navigate (same-origin files)
+
+    Link vs button:
+      it NAVIGATES somewhere (changes the URL)   -> <a href>
+      it DOES something (submit, open modal)     -> <button>
+    Link text must make sense alone: "Read the pricing guide", not
+    "click here" (screen reader users often list all links).
+    ============================================================
+  -->
+  <section>
+    <h2>Links</h2>
+    <div class="demo">
+      <a href="https://developer.mozilla.org" target="_blank" rel="noopener noreferrer">MDN Web Docs (new tab)</a> ·
+      <a href="#tables">Jump to the tables section</a> ·
+      <a href="mailto:hr@example.com">Email HR</a> ·
+      <a href="tel:+201000000000">Call&nbsp;us</a>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    IMAGES <img>
+
+    <img src alt width height loading decoding>
+    - alt: REQUIRED. Describes the image's PURPOSE for screen readers and
+      when the image fails to load.
+        informative image -> describe it ("Chart: sales doubled in 2026")
+        decorative image  -> alt="" (empty: screen readers skip it)
+        image inside a link/button -> describe the ACTION ("Home", "Search")
+      Don't start with "image of" (readers already say "image").
+    - width + height attributes: the browser reserves the space BEFORE the
+      image loads -> no layout shift (CLS). CSS can still resize it
+      (img { max-width: 100%; height: auto; }).
+    - loading="lazy": load only when near the viewport (NOT for the hero
+      image at the top: that one should load immediately).
+
+    RESPONSIVE IMAGES — don't send a 2000px photo to a 400px phone
+    srcset + sizes: the browser picks the best file for the screen:
+      <img src="mango-800.jpg"
+           srcset="mango-400.jpg 400w, mango-800.jpg 800w, mango-1600.jpg 1600w"
+           sizes="(max-width: 600px) 100vw, 50vw"
+           alt="...">
+    <picture>: different CROPS or FORMATS (art direction / avif, webp fallback):
+      <picture>
+        <source srcset="hero.avif" type="image/avif">
+        <source srcset="hero-mobile.jpg" media="(max-width: 600px)">
+        <img src="hero.jpg" alt="...">
+      </picture>
+    ============================================================
+  -->
+  <section>
+    <h2>Images</h2>
+    <div class="demo">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E%3Crect width='200' height='100' fill='%23fde68a'/%3E%3Ctext x='100' y='55' text-anchor='middle' font-size='16'%3E200x100%3C/text%3E%3C/svg%3E"
+           alt="Sample banner: a yellow 200 by 100 placeholder" width="200" height="100" loading="lazy">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8' fill='%230f766e'/%3E%3C/svg%3E"
+           alt="" width="20" height="20"> <!-- decorative: empty alt -->
+      <p class="label">The second image is decorative, so its alt is empty.</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    LISTS
+    <ul>  unordered (order doesn't matter: features, nav links)
+    <ol>  ordered (steps, rankings). Attributes: start, reversed, type
+    <dl>  description list: <dt> term + <dd> description (FAQ, key/value
+          pairs like "Status: Paid")
+    Only <li> can be a direct child of ul/ol. Nav menus are usually
+    <nav><ul><li><a>.
+    ============================================================
+  -->
+  <section>
+    <h2>Lists</h2>
+    <div class="demo">
+      <ol>
+        <li>Add to cart</li>
+        <li>Checkout</li>
+        <li>Pay</li>
+      </ol>
+      <dl>
+        <dt>Order status</dt><dd>Out for delivery</dd>
+        <dt>Payment</dt><dd>Cash on delivery</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    TABLES — for TABULAR DATA only (never for page layout)
+    <table>
+      <caption>     the table's title (accessible name)
+      <thead> <tbody> <tfoot>   groups of rows
+      <tr>          row
+      <th scope="col|row">  header cell: scope tells screen readers which
+                    cells it labels
+      <td>          data cell (colspan / rowspan to merge)
+    Wide tables on mobile: wrap in a div with overflow-x: auto.
+    ============================================================
+  -->
+  <section id="tables">
+    <h2>Tables</h2>
+    <div class="demo" style="overflow-x: auto;">
+      <table>
+        <caption>Orders this week</caption>
+        <thead>
+          <tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Total</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">#1021</th><td>Ali</td><td>240 EGP</td></tr>
+          <tr><th scope="row">#1022</th><td>Sara</td><td>95 EGP</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row" colspan="2">Total</th><td>335 EGP</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Missing alt -> screen readers read the FILE NAME. Decorative -> alt="".
+    - No width/height on images -> content jumps when they load (CLS).
+    - loading="lazy" on the first visible (LCP) image makes it slower.
+    - <a> without href is not focusable; <a href="#" onclick> for actions
+      -> use <button>.
+    - Tables for layout -> inaccessible and rigid; use Grid/Flexbox.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: How do you write good alt text?
+    A: Describe the image's purpose in context; empty alt for decorative
+       images; describe the action for images inside links/buttons.
+
+    Q: Link or button?
+    A: Link if it navigates to a URL; button if it performs an action.
+
+    Q: How do you serve responsive images?
+    A: srcset + sizes so the browser picks the right resolution, <picture>
+       for different crops/formats, width/height to avoid layout shift,
+       loading="lazy" for images below the fold.
+
+    Q: What makes a table accessible?
+    A: A caption, th with scope for headers, thead/tbody structure; use
+       tables only for tabular data.
+    ============================================================
+  -->
+</body>
+</html>

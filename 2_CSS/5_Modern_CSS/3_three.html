@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 5_Modern_CSS 3 — Ways to style a real app: plain CSS + BEM, CSS Modules, SASS, Tailwind (utility-first),
+  Bootstrap & component libraries, shadcn/ui, CSS-in-JS — and how to choose
+  Open in a browser; the demos style the SAME card in different ways.
+  Docs: https://tailwindcss.com/docs | https://sass-lang.com/guide/ | https://github.com/css-modules/css-modules
+        https://ui.shadcn.com/docs | https://getbootstrap.com/docs/
+  (replaces the course exercises from the old 05_responsive&bootstrap and 11_Tailwind folders)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5_Modern_CSS 3 — Styling approaches</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .cards-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    /* ---------- 1. plain CSS with BEM naming: block__element--modifier ---------- */
+    .product-card { width: 220px; border: 1px solid #cbd2d9; border-radius: 10px; padding: 12px; background: #fff; }
+    .product-card__title { margin: 0 0 4px; font-size: 1rem; }
+    .product-card__price { color: #0f766e; font-weight: 700; }
+    .product-card__button { margin-top: 8px; background: #0f766e; color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; }
+    .product-card--sold-out { opacity: 0.6; }
+    .product-card--sold-out .product-card__button { background: #9aa5b1; }
+
+    /* ---------- 2. utility classes (hand-written here to SHOW the idea; Tailwind generates these for you) ---------- */
+    .w-56 { width: 14rem; } .p-3 { padding: 0.75rem; } .rounded-xl { border-radius: 0.75rem; }
+    .border { border: 1px solid #cbd2d9; } .bg-white { background: #fff; } .shadow { box-shadow: 0 4px 12px rgb(0 0 0 / 8%); }
+    .text-base { font-size: 1rem; } .font-bold { font-weight: 700; } .m-0 { margin: 0; } .mb-1 { margin-bottom: 0.25rem; }
+    .text-teal-700 { color: #0f766e; } .mt-2 { margin-top: 0.5rem; } .bg-teal-700 { background: #0f766e; }
+    .text-white { color: #fff; } .rounded-md { border-radius: 0.375rem; } .px-3 { padding-inline: 0.75rem; }
+    .py-1-5 { padding-block: 0.375rem; } .border-0 { border: 0; }
+    .hover-bg-teal-800:hover { background: #115e59; }
+  </style>
+</head>
+<body>
+  <h1>Modern CSS 3 — Styling approaches in real projects</h1>
+
+  <!--
+    ============================================================
+    THE PROBLEMS EVERY APPROACH TRIES TO SOLVE
+    1. GLOBAL SCOPE: every class in plain CSS is global. A .title in one
+       file breaks a .title somewhere else.
+    2. NAMING: inventing good class names for hundreds of elements.
+    3. DEAD CSS: nobody dares delete old CSS (is it still used?).
+    4. CONSISTENCY: spacing, colors, font sizes drifting (13px here, 14px there).
+    5. CO-LOCATION: styles far away from the component that uses them.
+    Each tool below trades some of these off.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    1. PLAIN CSS + A NAMING CONVENTION (BEM)
+    BEM = Block__Element--Modifier:
+      .product-card              block (a standalone component)
+      .product-card__title       element (a part of the block)
+      .product-card--sold-out    modifier (a variant/state)
+    Flat, single-class selectors -> low, predictable specificity; names
+    tell you where a style belongs. Combine with custom properties for
+    design tokens (5_Modern_CSS/1) and @layer (2_CSS_Basics/1).
+    + no tools, any project   - still global, naming is manual work
+    ============================================================
+  -->
+  <section>
+    <h2>1 · Plain CSS with BEM</h2>
+    <div class="demo cards-row">
+      <article class="product-card">
+        <h3 class="product-card__title">Mango</h3>
+        <span class="product-card__price">60 EGP</span><br>
+        <button type="button" class="product-card__button">Add to cart</button>
+      </article>
+      <article class="product-card product-card--sold-out">
+        <h3 class="product-card__title">Kiwi</h3>
+        <span class="product-card__price">90 EGP</span><br>
+        <button type="button" class="product-card__button" disabled>Sold out</button>
+      </article>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    2. CSS MODULES (built into Vite, Next.js, CRA)
+      /* ProductCard.module.css */
+      .card { border: 1px solid #cbd2d9; }
+      .title { font-size: 1rem; }
+
+      import styles from "./ProductCard.module.css";
+      <article className={styles.card}><h3 className={styles.title}>...
+
+    The build renames classes to unique names (card -> ProductCard_card__x7a2)
+    -> class names are LOCAL to the component, no collisions, plain CSS
+    syntax, dead CSS is deleted with the component.
+    Conditional classes: clsx(styles.card, soldOut && styles.soldOut)
+    + scoped, zero runtime, normal CSS   - another file per component
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    3. PREPROCESSORS: SASS / SCSS
+    A language that COMPILES to CSS (npm i -D sass; Vite handles .scss files).
+      $primary: #0f766e;                    variables (compile-time)
+      .card { .title { ... } &:hover {...} }   nesting
+      @mixin center { display: grid; place-items: center; }
+      .modal { @include center; }           reusable chunks with parameters
+      @use "tokens";                        split into partials (_tokens.scss);
+                                            @import is deprecated in Dart Sass
+      lighten($c, 10%), @if, @each, math    functions & logic
+    Modern CSS now has variables (runtime!), nesting, color-mix(), so SASS
+    is less necessary in new projects; still common in older codebases,
+    Angular projects and Bootstrap customization.
+    + powerful authoring   - build step, compile-time only values
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    4. UTILITY-FIRST: TAILWIND CSS (the most common choice in React today)
+    Tiny single-purpose classes composed in the markup:
+      <article className="w-56 p-3 rounded-xl border bg-white shadow">
+        <button className="mt-2 rounded-md bg-teal-700 px-3 py-1.5 text-white hover:bg-teal-800
+                           disabled:opacity-50 md:px-4 dark:bg-teal-500">
+    - states & variants as prefixes: hover: focus: disabled: dark: group-hover:
+    - responsive prefixes, MOBILE-FIRST: sm: md: lg: xl: (= min-width queries, 4_Responsive/1)
+    - a design system built in: spacing scale (p-3 = 0.75rem), colors, radii,
+      shadows -> consistency for free
+    - only the classes you USE end up in the final CSS (it scans your files)
+    - Tailwind v4: setup is one line in CSS (@import "tailwindcss";), theme
+      tokens in CSS with @theme { --color-brand: ...; }, Vite plugin
+      @tailwindcss/vite; uses cascade layers and oklch colors
+    - cn() helper (clsx + tailwind-merge) to merge conditional classes and
+      resolve conflicts: cn("px-2", isBig && "px-4") -> "px-4"
+    - arbitrary values when needed: w-[37px], bg-[#123456]
+    + fast to build, consistent, no naming, no dead CSS, styles next to markup
+    - long class lists (extract components, not @apply everywhere),
+      learning the class names, harder to read for designers
+    ============================================================
+  -->
+  <section>
+    <h2>2 · Utility classes (the Tailwind idea)</h2>
+    <div class="demo cards-row">
+      <article class="w-56 p-3 rounded-xl border bg-white shadow">
+        <h3 class="text-base font-bold m-0 mb-1">Mango</h3>
+        <span class="text-teal-700 font-bold">60 EGP</span><br>
+        <button type="button" class="mt-2 bg-teal-700 hover-bg-teal-800 text-white rounded-md px-3 py-1-5 border-0">Add to cart</button>
+      </article>
+    </div>
+    <p class="label">Same card, but every style is a small reusable class in the HTML. (In real Tailwind: <code>hover:bg-teal-800</code>, <code>py-1.5</code>.)</p>
+  </section>
+
+  <!--
+    ============================================================
+    5. COMPONENT FRAMEWORKS & LIBRARIES
+    Bootstrap: ready-made CSS components (navbar, modal, cards) + a 12-column
+      grid + utility classes; customize with SASS variables. Fast for
+      admin panels/prototypes; sites tend to look "Bootstrap-y"; less
+      common in modern React projects (react-bootstrap exists).
+    Full React component libraries: MUI, Ant Design, Chakra, Mantine ->
+      many complex components (date pickers, data tables) with their own
+      theming; heavier, and you style "their way".
+    Headless + copy-paste: shadcn/ui = components built on Radix UI
+      (accessible behavior: focus, keyboard, ARIA) + Tailwind, COPIED into
+      your project (npx shadcn add dialog) -> you own and edit the code.
+      Very popular with React/Next.js in 2025-2026.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    6. CSS-IN-JS
+    styled-components / Emotion: write CSS inside JS, styles depend on props:
+      const Button = styled.button` background: ${(p) => p.primary ? "teal" : "gray"}; `;
+    + dynamic styles, scoped, co-located
+    - runtime cost (styles generated in the browser), problems with React
+      Server Components / streaming SSR -> many teams moved to Tailwind or
+      CSS Modules. Zero-runtime alternatives: vanilla-extract, Panda CSS.
+    Use CSS variables for dynamic values instead: style={{ "--progress": "40%" }}
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    HOW TO CHOOSE
+    New React / Next.js app             -> Tailwind (+ shadcn/ui for components)
+    Prefer real CSS, scoped per component -> CSS Modules (+ custom properties)
+    Complex enterprise UI, little design work -> a component library (MUI, Ant Design)
+    Old project / Angular / Bootstrap customization -> SASS
+    Small static page                   -> plain CSS + BEM
+    Whatever you pick: design tokens (colors, spacing, fonts) defined ONCE,
+    and one approach per project (mixing three systems is the real problem).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Building Tailwind class names dynamically ("bg-" + color + "-500") ->
+      the scanner can't see them, the class isn't generated. Map to full
+      class names: { red: "bg-red-500", green: "bg-green-500" }.
+    - Conflicting Tailwind classes (px-2 px-4) -> order in the CSS decides,
+      not order in the attribute -> use tailwind-merge (cn()).
+    - @apply everywhere = writing normal CSS with extra steps.
+    - Global CSS in a CSS Modules project (class names in index.css) leaks
+      everywhere; keep globals for resets, tokens and base elements.
+    - Overriding a component library's styles with !important battles ->
+      use its theming API.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: What problem do CSS Modules solve?
+    A: Global scope: class names are rewritten to be unique per file, so
+       styles are local to the component and can't collide.
+
+    Q: Pros and cons of Tailwind?
+    A: Pros: fast, consistent design tokens, no naming, only used CSS ships,
+       styles next to markup. Cons: long class lists, learning curve, needs
+       discipline (extract components, avoid dynamic class names).
+
+    Q: SASS vs modern CSS?
+    A: SASS adds compile-time variables, nesting, mixins, functions. CSS now
+       has runtime custom properties and native nesting, so SASS is less
+       needed but still common in existing projects.
+
+    Q: What is shadcn/ui?
+    A: Copy-paste React components built on Radix UI (accessibility and
+       behavior) and Tailwind (styles), added to your codebase so you own them.
+
+    Q: Why did many teams move away from runtime CSS-in-JS?
+    A: Runtime cost and poor fit with React Server Components/streaming SSR;
+       zero-runtime tools, CSS Modules or Tailwind avoid it.
+
+    Q: What's BEM?
+    A: A naming convention: block__element--modifier, giving flat,
+       low-specificity, self-describing class names.
+    ============================================================
+  -->
+</body>
+</html>

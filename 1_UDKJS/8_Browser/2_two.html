@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>9_Browser 2 - events, propagation, delegation</title>
+  <!-- Open this file in the browser, then open the console (F12). -->
+  <script src="2_two.js" defer></script>
+</head>
+<body>
+  <div id="outer">
+    <div id="middle">
+      <button id="btn" type="button"><span id="icon">*</span> Click</button>
+    </div>
+  </div>
+
+  <a id="link" href="https://example.com">a link</a>
+
+  <ul id="menu">
+    <li><button type="button" data-action="edit"><span>Edit</span></button></li>
+    <li><button type="button" data-action="delete"><span>Delete</span></button></li>
+  </ul>
+</body>
+</html>

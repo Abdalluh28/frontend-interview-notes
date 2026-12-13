@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 6_Browser 2 — DOM events: capture & bubble, target vs currentTarget, stopPropagation vs preventDefault,
+  event delegation, passive listeners, AbortController
+  Open in a browser and click around; the log shows the order of events.
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events
+        https://javascript.info/bubbling-and-capturing
+        https://javascript.info/event-delegation
+  (see also 16_UDKJS/9_Browser for more DOM practice)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6_Browser 2 — Events &amp; delegation</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .layer { padding: 14px; border: 2px solid; border-radius: 8px; }
+    #outer { border-color: #0f766e; background: #f0fdfa; }
+    #middle { border-color: #4338ca; background: #eef2ff; }
+    #inner { border-color: #dc2626; background: #fef2f2; }
+    #log { font-family: monospace; font-size: 0.85rem; background: #111; color: #a7f3d0; padding: 8px; border-radius: 6px; min-height: 120px; white-space: pre-wrap; }
+    .todo-list { list-style: none; padding: 0; }
+    .todo-list li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+    .todo-list li.done span { text-decoration: line-through; color: #7b8794; }
+  </style>
+</head>
+<body>
+  <h1>Browser 2 — Events, bubbling, delegation</h1>
+
+  <!--
+    ============================================================
+    ADDING LISTENERS
+      el.addEventListener("click", handler, options)
+      el.removeEventListener("click", handler)   (same function reference!)
+    options: { capture: true } { once: true } { passive: true } { signal }
+    The handler gets an Event object: event.target, event.currentTarget,
+    event.type, event.preventDefault(), event.stopPropagation()...
+    (React's onClick is a wrapper over the same system, delegated at the
+     root: 21_React/1_Fundamentals/3)
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    THE 3 PHASES OF AN EVENT
+    1. CAPTURE: from window DOWN through the ancestors to the target
+    2. TARGET:  on the element that was actually clicked
+    3. BUBBLE:  from the target back UP through every ancestor to window
+    Listeners run in the BUBBLE phase by default; { capture: true } makes
+    them run on the way down. Most events bubble (click, input, keydown,
+    submit); some don't (focus/blur -> use focusin/focusout, mouseenter/
+    mouseleave, load, scroll on elements).
+
+    event.target        the element where the event STARTED (the deepest one clicked)
+    event.currentTarget the element whose listener is RUNNING now (= this)
+    ============================================================
+  -->
+  <section>
+    <h2>Capture and bubble — click the inner box</h2>
+    <div class="demo">
+      <div class="layer" id="outer">outer
+        <div class="layer" id="middle">middle
+          <div class="layer" id="inner">inner (click me)</div>
+        </div>
+      </div>
+      <label><input type="checkbox" id="stop"> stopPropagation() at middle (bubble)</label>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    stopPropagation vs preventDefault (different things!)
+    event.stopPropagation()   stop the event from traveling to other elements
+                              (ancestors don't hear it). Use rarely: it can
+                              break analytics, dropdown "click outside" logic...
+    event.stopImmediatePropagation()  also stops other listeners on the SAME element
+    event.preventDefault()    cancel the BROWSER's default action: link
+                              navigation, form submit, checkbox toggle,
+                              context menu. The event still bubbles.
+    ============================================================
+  -->
+  <section>
+    <h2>preventDefault — the link doesn't navigate, the event still bubbles</h2>
+    <div class="demo" id="pd-wrap">
+      <a href="https://example.com" id="pd-link">This link won't navigate</a>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    EVENT DELEGATION
+    Instead of adding a listener to EVERY item, add ONE listener to a common
+    parent and figure out which item was clicked using event.target
+    (usually with closest()):
+      list.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn || !list.contains(btn)) return;
+        ...
+      });
+    Why:
+    - works for items ADDED LATER (no need to attach new listeners)
+    - fewer listeners -> less memory, simpler cleanup
+    closest() matters because the click target may be an INNER element
+    (an icon or <span> inside the button).
+    React itself uses delegation: one listener per event type on the root.
+    ============================================================
+  -->
+  <section>
+    <h2>Event delegation — one listener for all items, including new ones</h2>
+    <div class="demo">
+      <form id="add-form">
+        <input type="text" id="new-todo" aria-label="New task" placeholder="New task" required>
+        <button type="submit">Add</button>
+      </form>
+      <ul class="todo-list" id="todos">
+        <li><span>Review React notes</span><button type="button" data-action="done"><b>✓</b> done</button><button type="button" data-action="delete">✕</button></li>
+        <li><span>Practice centering</span><button type="button" data-action="done"><b>✓</b> done</button><button type="button" data-action="delete">✕</button></li>
+      </ul>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    OTHER OPTIONS WORTH KNOWING
+    { once: true }      remove the listener automatically after the first call
+    { passive: true }   promise you won't call preventDefault -> the browser
+                        can scroll immediately (touch/wheel listeners)
+    { signal }          remove MANY listeners at once:
+                          const controller = new AbortController();
+                          el.addEventListener("x", fn, { signal: controller.signal });
+                          controller.abort();   // removes them all
+    Custom events: el.dispatchEvent(new CustomEvent("cart:add", { detail, bubbles: true }))
+    ============================================================
+  -->
+
+  <section>
+    <h2>Log</h2>
+    <div id="log" aria-live="polite"></div>
+    <button type="button" id="clear-log">Clear log</button>
+  </section>
+
+  <script>
+    const logEl = document.getElementById("log");
+    const log = (msg) => (logEl.textContent += msg + "\n");
+    document.getElementById("clear-log").addEventListener("click", () => (logEl.textContent = ""));
+
+    // capture & bubble
+    for (const id of ["outer", "middle", "inner"]) {
+      const el = document.getElementById(id);
+      el.addEventListener("click", (e) => log(`capture ↓ ${id}  (target: ${e.target.id})`), { capture: true });
+      el.addEventListener("click", (e) => {
+        log(`bubble  ↑ ${id}  (target: ${e.target.id}, currentTarget: ${e.currentTarget.id})`);
+        if (id === "middle" && document.getElementById("stop").checked) {
+          e.stopPropagation();
+          log("          ⛔ stopPropagation at middle: outer won't hear the bubble");
+        }
+      });
+    }
+
+    // preventDefault
+    document.getElementById("pd-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      log("link: preventDefault() -> no navigation");
+    });
+    document.getElementById("pd-wrap").addEventListener("click", () => log("wrapper: the click still bubbled here"));
+
+    // delegation: ONE listener on the <ul>
+    const list = document.getElementById("todos");
+    list.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");   // the click may land on the <b> inside
+      if (!btn || !list.contains(btn)) return;
+      const li = btn.closest("li");
+      if (btn.dataset.action === "done") li.classList.toggle("done");
+      if (btn.dataset.action === "delete") li.remove();
+      log(`delegation: ${btn.dataset.action} "${li.querySelector("span").textContent}" (e.target was <${e.target.tagName.toLowerCase()}>)`);
+    });
+
+    document.getElementById("add-form").addEventListener("submit", (e) => {
+      e.preventDefault();                                     // no page reload
+      const input = document.getElementById("new-todo");
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.textContent = input.value;                         // textContent, not innerHTML (XSS)
+      li.append(span);
+      li.insertAdjacentHTML("beforeend", '<button type="button" data-action="done"><b>✓</b> done</button><button type="button" data-action="delete">✕</button>');
+      list.append(li);
+      input.value = "";
+      log("added a new item: no new listener needed");
+    });
+  </script>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - e.target is the deepest element (an icon inside a button) -> closest().
+    - removeEventListener with a new arrow function does nothing (different
+      reference) -> keep the function, or use AbortController.
+    - focus/blur don't bubble -> focusin/focusout for delegation.
+    - Calling preventDefault in a passive listener is ignored (warning).
+    - innerHTML with user input -> XSS. Use textContent.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: Explain event bubbling and capturing.
+    A: An event travels down from window to the target (capture), fires on
+       the target, then bubbles back up through the ancestors. Listeners run
+       in the bubble phase unless capture: true is set.
+
+    Q: target vs currentTarget?
+    A: target is where the event originated; currentTarget is the element
+       whose listener is currently running.
+
+    Q: stopPropagation vs preventDefault?
+    A: stopPropagation stops the event from reaching other elements;
+       preventDefault cancels the browser's default action.
+
+    Q: What is event delegation and why use it?
+    A: One listener on a parent handles events from its children via
+       event.target/closest(). It works for dynamically added items and uses
+       fewer listeners. React uses it at the root.
+    ============================================================
+  -->
+</body>
+</html>

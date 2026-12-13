@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 2_CSS_Basics 2 — Box model, box-sizing, margin collapsing, display, units, colors
+  Open in a browser; use DevTools > Elements > Computed to see the box model diagram.
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Box_model
+        https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Values_and_units
+  (merged from _original/notes1.js, notes2.js and notes3.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2_CSS_Basics 2 — Box model, display, units</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .bm { width: 200px; padding: 20px; border: 5px solid #0f766e; margin: 10px 0; background: #ccfbf1; }
+    .content-box { box-sizing: content-box; }   /* real width = 200 + 2*20 + 2*5 = 250px */
+    .border-box  { box-sizing: border-box; }    /* real width = 200px (content shrinks to 150) */
+
+    .collapse p { margin: 20px 0; background: #fde68a; }  /* gap between them is 20px, not 40px */
+    .no-collapse { display: flow-root; }                    /* new formatting context */
+
+    .outline-demo { border: 2px solid #4338ca; outline: 3px dashed #f59e0b; outline-offset: 4px; padding: 6px; }
+    .radius-demo { display: flex; gap: 12px; }
+    .radius-demo div { width: 70px; height: 70px; background: #a5b4fc; }
+    .r1 { border-radius: 12px; }
+    .r2 { border-radius: 50%; }                 /* circle (square element) */
+    .r3 { border-radius: 9999px; width: 140px !important; } /* pill */
+    .r4 { border-radius: 0 24px; }
+
+    .ov { width: 220px; height: 60px; border: 1px solid #9aa5b1; margin-bottom: 8px; }
+    .ov-visible { overflow: visible; }
+    .ov-hidden { overflow: hidden; }
+    .ov-auto { overflow: auto; }
+
+    .display-demo span { background: #fde68a; padding: 4px; margin: 10px; width: 300px; } /* width/vertical margin IGNORED on inline */
+    .display-demo .ib { display: inline-block; width: 120px; margin: 10px; background: #a5b4fc; }
+    .hidden-visibility { visibility: hidden; }  /* keeps its space */
+    .hidden-display { display: none; }          /* removes the space */
+
+    .units { font-size: 20px; }
+    .units .em { font-size: 1.5em; padding: 1em; }   /* font: 1.5 x 20 = 30px; padding: 1 x 30 = 30px (its OWN font-size) */
+    .units .rem { font-size: 1.5rem; padding: 1rem; } /* 1.5 x 16 = 24px; padding 16px (root) */
+    .units .ch { width: 20ch; border: 1px solid #9aa5b1; } /* ~20 characters wide: good for readable inputs */
+  </style>
+</head>
+<body>
+  <h1>CSS Basics 2 — Box model, display, units, colors</h1>
+
+  <!--
+    ============================================================
+    THE BOX MODEL
+    Every element is a rectangle made of 4 layers (inside out):
+      content -> padding (inside, gets the background) -> border ->
+      margin (outside, transparent, separates boxes)
+
+    box-sizing:
+      content-box (DEFAULT): width/height = CONTENT only;
+                  padding and border are ADDED on top -> surprises
+      border-box: width/height = content + padding + border
+                  -> what you set is what you get. Every project resets:
+                  *, *::before, *::after { box-sizing: border-box; }
+    ============================================================
+  -->
+  <section>
+    <h2>content-box vs border-box (both have width: 200px)</h2>
+    <div class="demo">
+      <div class="bm content-box">content-box → 250px wide</div>
+      <div class="bm border-box">border-box → 200px wide</div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    MARGIN & PADDING SHORTHAND (clockwise from the top: T R B L)
+      10px               all sides
+      10px 20px          top/bottom | left/right
+      10px 20px 30px     top | left/right | bottom
+      10px 20px 30px 40px  top | right | bottom | left
+    margin: 0 auto; centers a BLOCK horizontally when it has a width smaller
+    than its container (width, max-width or a %; not necessarily fixed px).
+    Percentages in padding/margin are relative to the container's WIDTH,
+    even for top/bottom.
+    Negative margins are allowed (pull elements); negative padding isn't.
+
+    MARGIN COLLAPSING (block elements, vertical margins only):
+    two touching vertical margins merge into ONE = the larger of the two.
+    p { margin: 20px 0 } stacked -> 20px gap, not 40px.
+    Also a child's top margin can "leak" out of a parent without
+    padding/border. Doesn't happen in flex/grid containers or with
+    display: flow-root on the parent. (A reason many people use gap instead.)
+    ============================================================
+  -->
+  <section>
+    <h2>Margin collapsing</h2>
+    <div class="demo collapse">
+      <p>margin: 20px 0</p>
+      <p>margin: 20px 0 → gap between us is 20px, not 40px</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    BORDER, OUTLINE, BORDER-RADIUS
+    border: width style color;   per side: border-top, border-inline-start...
+    outline: drawn OUTSIDE the border (by default), does NOT take space in the
+             box model, can't style sides separately, outline-offset moves it.
+             Used for FOCUS rings (1_HTML/4: never remove without replacement).
+    border-radius: 1 value all corners; 2 values TL+BR | TR+BL;
+                   3 values TL | TR+BL | BR; 4 values TL TR BR BL (clockwise)
+      50% on a square = circle; 9999px = pill
+    ============================================================
+  -->
+  <section>
+    <h2>Outline &amp; border-radius</h2>
+    <div class="demo">
+      <div class="outline-demo">Border (blue) + outline (dashed orange) with offset</div>
+      <br>
+      <div class="radius-demo"><div class="r1"></div><div class="r2"></div><div class="r3"></div><div class="r4"></div></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    OVERFLOW — content bigger than its box
+      visible (default) spills out | hidden clips | scroll always shows bars
+      auto: scrollbars only when needed | clip: like hidden, no scrolling at all
+    overflow-x / overflow-y separately. text-overflow: ellipsis needs
+    white-space: nowrap + overflow: hidden (or -webkit-line-clamp for N lines).
+    ============================================================
+  -->
+  <section>
+    <h2>Overflow</h2>
+    <div class="demo">
+      <div class="ov ov-visible">visible: Lorem ipsum dolor sit amet consectetur adipisicing elit, sed do eiusmod tempor incididunt</div>
+      <br><br>
+      <div class="ov ov-hidden">hidden: Lorem ipsum dolor sit amet consectetur adipisicing elit, sed do eiusmod tempor incididunt</div>
+      <div class="ov ov-auto">auto: Lorem ipsum dolor sit amet consectetur adipisicing elit, sed do eiusmod tempor incididunt</div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    DISPLAY (the outer behavior of a box)
+    block        new line, full available width, width/height/all margins work
+                 (div, p, h1, section, li, form...)
+    inline       flows with text, as wide as its content; width/height IGNORED,
+                 vertical margins don't push other lines (span, a, strong...)
+    inline-block inline flow BUT width/height/margins work (badges, buttons)
+    none         removed completely: no space, not read by screen readers
+    flex / grid  makes the element a flex/grid CONTAINER (3_Layout)
+    flow-root    block that contains its floats and stops margin collapsing
+    contents     the box disappears, its children act as children of its parent
+
+    Hiding things:
+      display: none        no space, not interactive, not read aloud
+      visibility: hidden   KEEPS its space, invisible, not read aloud
+      opacity: 0           keeps space, still clickable and read aloud!
+      .visually-hidden     invisible but read aloud (1_HTML/4)
+    ============================================================
+  -->
+  <section>
+    <h2>block / inline / inline-block / hiding</h2>
+    <div class="demo display-demo">
+      <p>Text with <span>an inline span (width: 300px ignored)</span> and
+         <span class="ib">inline-block (width works)</span> inside it.</p>
+      <p>A <span class="hidden-visibility">hidden one</span> ← visibility:hidden keeps the gap.</p>
+      <p>A <span class="hidden-display">removed one</span> ← display:none leaves no gap.</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    UNITS
+    Absolute: px (the only one used in practice; in/cm/mm/pt are for print)
+
+    Relative:
+    em    relative to the font-size of the ELEMENT ITSELF
+          (for the font-size property itself: relative to the PARENT's font-size)
+          -> compounds when nested (1.2em inside 1.2em inside...)
+    rem   relative to the ROOT (html) font-size (16px by default) -> predictable;
+          use for font sizes and spacing; respects the user's browser font setting
+    %     relative to the parent/containing block (width: % of its width;
+          padding/margin: % of its WIDTH; font-size: % of parent font)
+    vw/vh 1% of the viewport width/height. 100vw includes the scrollbar
+          (horizontal overflow on Windows) -> prefer width: 100%
+    dvh / svh / lvh   dynamic/small/large viewport height: 100dvh fixes the
+          mobile "100vh is taller than the screen" problem (browser bars)
+    ch    width of the "0" character -> max-width: 65ch for readable text
+    fr    a fraction of free space (Grid only, 3_Layout/3)
+
+    Common choices: rem for font-size, padding, margins; % / fr / flex for
+    widths; px for borders and small details; unitless line-height.
+    ============================================================
+  -->
+  <section>
+    <h2>em vs rem (container font-size: 20px)</h2>
+    <div class="demo units">
+      <div class="em box">em: font 1.5em = 30px, padding 1em = 30px (own size)</div>
+      <div class="rem box">rem: font 1.5rem = 24px, padding 1rem = 16px (root)</div>
+      <input type="text" class="ch" aria-label="Twenty character input" placeholder="width: 20ch">
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    COLORS
+    named (red, rebeccapurple), hex #0f766e / #0f766e80 (with alpha),
+    rgb(15 118 110 / 50%), hsl(174 77% 26%) — hue/saturation/lightness: easy
+    to make lighter/darker variants, oklch(0.55 0.1 180) — modern, perceptually
+    uniform (used by Tailwind v4), currentColor (= the element's color: great
+    for icons/borders), transparent.
+    Modern syntax has no commas and alpha after a slash.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - width: 100% + padding with content-box -> overflow. Use border-box.
+    - Vertical margins between blocks collapse; inside flex/grid they don't.
+    - Nested em font sizes compound; use rem.
+    - 100vw causes horizontal scrollbars; 100vh is wrong on mobile -> 100dvh.
+    - opacity: 0 elements are still clickable and focusable.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: Explain the box model and box-sizing.
+    A: content + padding + border + margin. content-box (default) sizes only
+       the content; border-box includes padding and border in width/height.
+
+    Q: What is margin collapsing?
+    A: Adjacent vertical margins of block elements merge into the larger one;
+       it doesn't happen in flex/grid layouts or with flow-root.
+
+    Q: em vs rem?
+    A: em is relative to the element's own font-size (the parent's for
+       font-size), so it compounds; rem is relative to the root font-size.
+
+    Q: display: none vs visibility: hidden vs opacity: 0?
+    A: none removes the box; hidden keeps its space but hides it; opacity 0
+       keeps space and it's still interactive and read by screen readers.
+
+    Q: inline vs inline-block?
+    A: Both flow in a line; inline ignores width/height and vertical margins,
+       inline-block respects them.
+    ============================================================
+  -->
+</body>
+</html>

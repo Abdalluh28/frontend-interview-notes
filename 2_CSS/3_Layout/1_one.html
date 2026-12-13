@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 3_Layout 1 — Normal flow, positioning, containing block, z-index & stacking contexts, floats
+  Open in a browser and scroll: watch the sticky and fixed elements.
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Positioning
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context
+  (merged from _original/notes3.js and notes4.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3_Layout 1 — Positioning &amp; stacking</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .pos-area { position: relative; height: 180px; background: #f0f4f8; border: 1px solid #9aa5b1; }
+    .pos-area .box { width: 140px; }
+    .relative { position: relative; top: 20px; left: 30px; }     /* moved visually, its original space is KEPT */
+    .absolute { position: absolute; bottom: 10px; right: 10px; } /* removed from flow, placed in .pos-area */
+    .badge-wrap { position: relative; display: inline-block; }
+    .badge { position: absolute; top: -8px; right: -8px; background: #dc2626; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 0.75rem; }
+
+    .fixed { position: fixed; bottom: 16px; right: 16px; background: #0f766e; color: #fff; padding: 8px 12px; border-radius: 999px; z-index: 10; }
+
+    .sticky-scroller { height: 160px; overflow: auto; border: 1px solid #9aa5b1; }
+    .sticky-header { position: sticky; top: 0; background: #fde68a; padding: 6px; font-weight: 700; }
+
+    .stack { position: relative; height: 130px; }
+    .stack div { position: absolute; width: 140px; height: 70px; padding: 6px; color: #fff; }
+    .s1 { background: #0f766e; top: 0; left: 0; z-index: 3; }
+    .s2 { background: #4338ca; top: 30px; left: 60px; z-index: 2; }
+    .parent-ctx { position: absolute; top: 0; left: 220px; width: 200px !important; height: 120px !important; background: #f59e0b !important; z-index: 1; }
+    .parent-ctx .child-huge { position: absolute; top: 40px; left: -60px; z-index: 999; background: #dc2626; width: 120px !important; height: 50px !important; }
+    .s3 { background: #16a34a; top: 50px; left: 360px; z-index: 2; }
+
+    .float-img { float: left; width: 80px; height: 80px; margin: 0 12px 6px 0; background: #a5b4fc; border-radius: 8px; }
+    .clearfix-root { display: flow-root; border: 1px solid #9aa5b1; padding: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Layout 1 — Normal flow, positioning, stacking</h1>
+  <div class="fixed">position: fixed</div>
+
+  <!--
+    ============================================================
+    NORMAL FLOW
+    Without any layout CSS, block boxes stack top to bottom and inline
+    content flows left to right (right to left in RTL), wrapping lines.
+    Everything else (positioning, floats, flex, grid) changes this flow.
+    Start from good HTML in normal flow, then add layout.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    POSITION
+    static   DEFAULT. Normal flow; top/left/z-index do nothing.
+    relative Stays in normal flow (its space is kept), but top/left/... shift
+             it VISUALLY. Main use: become the CONTAINING BLOCK for absolute
+             children (position: relative with no offsets).
+    absolute REMOVED from the flow (others act as if it isn't there).
+             Placed relative to its CONTAINING BLOCK = the nearest ancestor
+             with position other than static (relative/absolute/fixed/sticky,
+             or one with transform/filter). If there's none: the initial
+             containing block (the page), so it scrolls with the document.
+             Uses: badges, tooltips, dropdowns, overlays, icons in inputs.
+    fixed    Removed from the flow, placed relative to the VIEWPORT; doesn't
+             move when scrolling (sticky navbars, chat buttons, toasts).
+             ⚠ an ancestor with transform/filter becomes its containing block
+             and breaks "fixed".
+    sticky   Acts like relative until the scroll reaches the threshold
+             (top: 0 is REQUIRED), then sticks — but only while its PARENT is
+             visible. Doesn't work if an ancestor has overflow: hidden/auto
+             (it sticks to that scroller instead) or if the parent is as short
+             as the element.
+    inset: 0;  = top/right/bottom/left: 0 (full overlay inside the containing block)
+    ============================================================
+  -->
+  <section>
+    <h2>relative &amp; absolute (container has position: relative)</h2>
+    <div class="demo">
+      <div class="pos-area">
+        <div class="box">static</div>
+        <div class="box relative">relative (shifted, gap kept)</div>
+        <div class="box">static</div>
+        <div class="box absolute">absolute bottom-right</div>
+      </div>
+      <p class="label">Notification badge (absolute inside a relative wrapper):</p>
+      <span class="badge-wrap"><button type="button">Cart</button><span class="badge">3</span></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>sticky (scroll inside the box)</h2>
+    <div class="demo sticky-scroller">
+      <div class="sticky-header">I stick to the top of this scroller</div>
+      <p>Row 1</p><p>Row 2</p><p>Row 3</p><p>Row 4</p><p>Row 5</p><p>Row 6</p><p>Row 7</p><p>Row 8</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    Z-INDEX & STACKING CONTEXTS
+    z-index controls which box is in front. It works on POSITIONED elements
+    (relative/absolute/fixed/sticky) AND on flex/grid items.
+
+    STACKING CONTEXT = a group that is stacked as ONE unit. Children can't
+    escape it: a child with z-index: 999 inside a parent with z-index: 1
+    is still BEHIND a sibling of the parent with z-index: 2.
+    Created by: position + z-index (not auto), position fixed/sticky,
+    opacity &lt; 1, transform, filter, isolation: isolate, will-change,
+    flex/grid items with z-index, and the root.
+    This is why "z-index: 9999 doesn't work" — compare the stacking contexts.
+    (Modals escape all this with a portal to body or the native <dialog>
+     top layer.)
+    ============================================================
+  -->
+  <section>
+    <h2>Stacking context — the red box has z-index 999 but stays behind the blue box (z 2)</h2>
+    <div class="demo">
+      <div class="stack">
+        <div class="s1">z 3</div>
+        <div class="s2">z 2</div>
+        <div class="parent-ctx">parent z 1
+          <div class="child-huge">child z 999</div>
+        </div>
+        <div class="s3">z 2</div>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    FLOATS (mostly history)
+    float: left | right takes an element out of the flow and lets TEXT wrap
+    around it. Before flexbox, whole layouts were built with floats.
+    Today: use floats only for wrapping text around an image.
+    Problems: a parent with only floated children collapses to 0 height.
+    Fixes: display: flow-root on the parent (modern), the old .clearfix::after
+    { content: ""; display: block; clear: both; }, or overflow: auto.
+    clear: left | right | both makes an element start below floats.
+    ============================================================
+  -->
+  <section>
+    <h2>Float: text wrapping around an image</h2>
+    <div class="demo clearfix-root">
+      <div class="float-img"></div>
+      <p>This text wraps around the floated box on the left, which is what floats were designed for. The container uses display: flow-root so it grows to contain the float. Lorem ipsum dolor sit amet consectetur adipisicing elit.</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - absolute element positioned against the PAGE -> you forgot
+      position: relative on the intended parent.
+    - sticky not sticking -> missing top, or an ancestor with overflow.
+    - fixed element moving with its parent -> an ancestor has transform.
+    - z-index ignored -> element not positioned / not a flex-grid item, or
+      it's inside a lower stacking context.
+    - Hiding with top: -9999px is a hack; use the visually-hidden class.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: relative vs absolute vs fixed vs sticky?
+    A: relative: stays in flow, shifted visually, often a containing block.
+       absolute: out of flow, placed in the nearest positioned ancestor.
+       fixed: out of flow, placed in the viewport. sticky: relative until a
+       scroll threshold, then sticks within its parent.
+
+    Q: Why doesn't my z-index: 9999 work?
+    A: z-index only compares inside the same stacking context; the element
+       may be inside a parent that creates a lower stacking context (opacity,
+       transform, z-index...). Or it's not positioned.
+
+    Q: What's a containing block for an absolute element?
+    A: The nearest ancestor that isn't position: static (or has transform/
+       filter); otherwise the initial containing block.
+
+    Q: Are floats still used?
+    A: Only to wrap text around images; layouts use flexbox and grid.
+    ============================================================
+  -->
+  <p style="height: 40vh;">(extra space so you can scroll and see the fixed button)</p>
+</body>
+</html>

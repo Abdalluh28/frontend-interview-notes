@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 3_Layout 4 — Centering techniques (horizontal, vertical, both) and when to use each
+  Open in a browser and read the source next to it.
+  Docs: https://developer.mozilla.org/en-US/docs/Web/CSS/How_to/Layout_cookbook/Center_an_element
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3_Layout 4 — Centering</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .stage { height: 110px; background: #f0f4f8; border: 1px solid #9aa5b1; margin-bottom: 8px; }
+    .item { background: #0f766e; color: #fff; padding: 6px 10px; border-radius: 4px; }
+
+    .text-center { text-align: center; }                         /* 1. inline content */
+    .auto-margin .item { width: 160px; margin: 0 auto; }          /* 2. a block with a width */
+    .flex-center { display: flex; justify-content: center; align-items: center; }  /* 3 */
+    .grid-center { display: grid; place-items: center; }          /* 4. shortest */
+    .abs-center { position: relative; }                           /* 5. overlays/modals */
+    .abs-center .item { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .inset-center { position: relative; }                         /* 6. known size */
+    .inset-center .item { position: absolute; inset: 0; margin: auto; width: 160px; height: 40px; }
+    .flex-auto { display: flex; }                                  /* 7. auto margins in flex/grid */
+    .flex-auto .item { margin: auto; }
+    .line-height-center { line-height: 110px; text-align: center; padding: 0; }  /* 8. one line of text (old trick) */
+  </style>
+</head>
+<body>
+  <h1>Layout 4 — Centering</h1>
+
+  <!--
+    ============================================================
+    CENTERING — PICK BY SITUATION
+    Horizontal only:
+      1. inline/text content -> text-align: center on the PARENT
+      2. a block with a width -> margin: 0 auto (or margin-inline: auto)
+    Both directions:
+      3. Flexbox: parent { display: flex; justify-content: center; align-items: center; }
+      4. Grid:    parent { display: grid; place-items: center; }   (shortest)
+      5. Absolute + transform: child { position: absolute; top: 50%; left: 50%;
+         transform: translate(-50%, -50%); } (parent relative) — overlays,
+         modals, unknown size
+      6. Absolute + inset + margin auto: child { position: absolute; inset: 0;
+         margin: auto; width; height } — needs a known size
+      7. margin: auto on a flex/grid ITEM centers it in both directions
+      8. line-height = container height: one line of text only (old trick)
+    Interviews love "how many ways can you center a div?": 3, 4 and 5 are
+    the answers to explain, with when to use each.
+    ============================================================
+  -->
+  <section>
+    <h2>1 · text-align: center</h2>
+    <div class="demo stage text-center"><span class="item">inline content</span></div>
+  </section>
+  <section>
+    <h2>2 · margin: 0 auto (horizontal, needs a width)</h2>
+    <div class="demo stage auto-margin"><div class="item">block, width 160px</div></div>
+  </section>
+  <section>
+    <h2>3 · flex + justify-content + align-items</h2>
+    <div class="demo stage flex-center"><div class="item">flex</div></div>
+  </section>
+  <section>
+    <h2>4 · grid + place-items: center</h2>
+    <div class="demo stage grid-center"><div class="item">grid</div></div>
+  </section>
+  <section>
+    <h2>5 · absolute + translate(-50%, -50%)</h2>
+    <div class="demo stage abs-center"><div class="item">absolute</div></div>
+  </section>
+  <section>
+    <h2>6 · absolute + inset: 0 + margin: auto (known size)</h2>
+    <div class="demo stage inset-center"><div class="item">inset</div></div>
+  </section>
+  <section>
+    <h2>7 · flex container + margin: auto on the item</h2>
+    <div class="demo stage flex-auto"><div class="item">margin auto</div></div>
+  </section>
+  <section>
+    <h2>8 · line-height trick (one line of text)</h2>
+    <div class="demo stage line-height-center">single line</div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - margin: 0 auto does nothing on inline elements or full-width blocks.
+    - vertical-align only works on inline / inline-block / table-cell items,
+      not on blocks.
+    - translate(-50%, -50%) can render blurry text at half pixels.
+    - Centering inside the WHOLE screen: give the container a height
+      (min-height: 100dvh) or there's nothing to center within.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: How do you center a div horizontally and vertically?
+    A: Parent display: grid; place-items: center (or flex with
+       justify-content and align-items center). For overlays: absolute with
+       top/left 50% and transform: translate(-50%, -50%).
+
+    Q: Why doesn't margin: 0 auto center my element?
+    A: It needs a block element with a width smaller than its container;
+       it also only centers horizontally.
+
+    Q: Why doesn't vertical-align: middle work on my div?
+    A: vertical-align applies to inline-level and table-cell elements only.
+    ============================================================
+  -->
+</body>
+</html>

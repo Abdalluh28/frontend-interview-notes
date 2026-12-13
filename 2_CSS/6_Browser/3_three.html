@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 6_Browser 3 — Storage (cookies, localStorage, sessionStorage, IndexedDB), same-origin policy, CORS, basic web security (XSS, CSRF)
+  Open in a browser; use DevTools > Application to see the storage.
+  Docs: https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API
+        https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies
+        https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6_Browser 3 — Storage, CORS, security</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+    th, td { border: 1px solid #cbd2d9; padding: 6px; text-align: start; vertical-align: top; }
+    thead th { background: #f0fdfa; }
+    #storage-out { font-family: monospace; white-space: pre-wrap; background: #f0f4f8; padding: 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Browser 3 — Storage, CORS, security basics</h1>
+
+  <!--
+    ============================================================
+    STORAGE OPTIONS (all are per ORIGIN = scheme + host + port)
+    ============================================================
+  -->
+  <section>
+    <h2>Comparison</h2>
+    <div class="demo" style="overflow-x: auto;">
+      <table>
+        <caption>Where to keep data in the browser</caption>
+        <thead>
+          <tr><th scope="col"></th><th scope="col">Cookies</th><th scope="col">localStorage</th><th scope="col">sessionStorage</th><th scope="col">IndexedDB</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Size</th><td>~4 KB each</td><td>~5 MB</td><td>~5 MB</td><td>Large (hundreds of MB+)</td></tr>
+          <tr><th scope="row">Lifetime</th><td>Expires / Max-Age, else until the browser closes</td><td>Forever, until cleared</td><td>Until the TAB closes</td><td>Forever, until cleared</td></tr>
+          <tr><th scope="row">Shared between tabs</th><td>Yes</td><td>Yes (same origin)</td><td>No (per tab)</td><td>Yes</td></tr>
+          <tr><th scope="row">Sent to the server</th><td>YES, automatically with every request</td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">API</th><td>Set-Cookie header / document.cookie</td><td>Sync, strings only</td><td>Sync, strings only</td><td>Async, objects, indexes, transactions</td></tr>
+          <tr><th scope="row">Readable by JS</th><td>Not if HttpOnly</td><td>Yes (XSS risk)</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Typical use</th><td>Sessions/auth (HttpOnly), server-read prefs</td><td>Theme, language, drafts, cart for guests</td><td>One-tab state: a wizard step, form progress</td><td>Offline data, big caches, files (offline-first apps)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    localStorage / sessionStorage
+      localStorage.setItem("theme", "dark")      getItem / removeItem / clear
+      values are STRINGS -> JSON.stringify / JSON.parse for objects
+      synchronous (blocks the main thread; keep it small)
+      window "storage" event fires in OTHER tabs when a value changes
+      (sync a logout across tabs)
+    Never store secrets/tokens you can avoid storing: any script on the page
+    (an XSS bug, a compromised npm package) can read them.
+    ============================================================
+  -->
+  <section>
+    <h2>Try localStorage vs sessionStorage</h2>
+    <div class="demo">
+      <button type="button" id="save-local">Save to localStorage</button>
+      <button type="button" id="save-session">Save to sessionStorage</button>
+      <button type="button" id="clear-storage">Clear both</button>
+      <p class="label">Reload the page: both stay. Open this file in a NEW tab: only localStorage is there.</p>
+      <div id="storage-out"></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    COOKIES
+    Set by the server:  Set-Cookie: session=abc; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600
+    HttpOnly   JavaScript CAN'T read it (protects session tokens from XSS)
+    Secure     only sent over HTTPS
+    SameSite   Strict | Lax (default in modern browsers) | None (needs Secure):
+               controls sending the cookie on CROSS-SITE requests -> main
+               defense against CSRF
+    Expires / Max-Age   persistent cookie; without them: session cookie
+    Domain / Path       which URLs get it
+    The browser attaches matching cookies to EVERY request automatically
+    (that's both the convenience and the CSRF risk).
+    For cross-origin fetch, cookies are sent only with credentials: "include"
+    and the server allowing credentials (CORS below).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    SAME-ORIGIN POLICY
+    Origin = scheme + host + port. https://app.com and https://api.app.com
+    are DIFFERENT origins (different host); http vs https too; :3000 vs :8080 too.
+    By default, JavaScript on one origin can SEND requests to another, but
+    can't READ the response. This stops a malicious site from reading your
+    bank data using your logged-in cookies.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    CORS — Cross-Origin Resource Sharing
+    The SERVER tells the browser which other origins may read its responses,
+    using response headers:
+      Access-Control-Allow-Origin: https://app.com     (or * for public APIs)
+      Access-Control-Allow-Methods: GET, POST, PUT, DELETE
+      Access-Control-Allow-Headers: Content-Type, Authorization
+      Access-Control-Allow-Credentials: true           (cookies; then the origin can't be *)
+
+    SIMPLE requests (GET/HEAD/POST with simple headers and content types like
+    form data) are sent directly; the browser checks the headers on the response.
+    PREFLIGHT: other requests (PUT/DELETE/PATCH, Content-Type: application/json,
+    an Authorization header) first send an automatic OPTIONS request asking
+    "may I?". If the server's answer doesn't allow it, the real request
+    never happens.
+
+    Key facts for interviews:
+    - CORS is enforced by the BROWSER. Postman/curl/server-to-server calls
+      don't care about CORS.
+    - A "CORS error" is fixed on the SERVER (Spring Boot: @CrossOrigin or a
+      CorsConfiguration bean), not in React.
+    - In development, avoid it with the Vite dev server proxy (the browser
+      talks to the same origin: 21_React/15_Architecture/2).
+    - CORS protects USERS (their data in other tabs), not your server: it's
+      not authentication.
+    ============================================================
+  -->
+  <section>
+    <h2>A CORS request from this page</h2>
+    <div class="demo">
+      <button type="button" id="cors-ok">fetch a public API that allows CORS</button>
+      <p id="cors-out" class="label">(open DevTools > Network to see the request and its headers)</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    SECURITY BASICS EVERY FRONTEND DEV SHOULD KNOW
+    XSS (Cross-Site Scripting): attacker-controlled text runs as code in your
+      page. Prevent: never insert user input with innerHTML (use textContent;
+      React escapes {text} automatically, avoid dangerouslySetInnerHTML or
+      sanitize with DOMPurify), Content-Security-Policy header, HttpOnly cookies.
+    CSRF (Cross-Site Request Forgery): another site makes the user's browser
+      send a request to your API WITH the user's cookies. Prevent:
+      SameSite cookies, CSRF tokens, checking Origin; tokens in headers
+      (Authorization) aren't sent automatically, so they're not vulnerable to CSRF.
+    Clickjacking: your site in an invisible iframe -> X-Frame-Options /
+      CSP frame-ancestors.
+    HTTPS everywhere; secrets never in frontend code (15_Architecture/2).
+    ============================================================
+  -->
+
+  <script>
+    const out = document.getElementById("storage-out");
+    function show() {
+      out.textContent =
+        "localStorage.demo   = " + localStorage.getItem("demo") + "\n" +
+        "sessionStorage.demo = " + sessionStorage.getItem("demo");
+    }
+    document.getElementById("save-local").addEventListener("click", () => {
+      localStorage.setItem("demo", JSON.stringify({ savedAt: new Date().toLocaleTimeString() })); // objects -> JSON string
+      show();
+    });
+    document.getElementById("save-session").addEventListener("click", () => {
+      sessionStorage.setItem("demo", "tab-only " + new Date().toLocaleTimeString());
+      show();
+    });
+    document.getElementById("clear-storage").addEventListener("click", () => {
+      localStorage.removeItem("demo");
+      sessionStorage.removeItem("demo");
+      show();
+    });
+    window.addEventListener("storage", (e) => {      // fires in OTHER tabs only
+      if (e.key === "demo") show();
+    });
+    show();
+
+    document.getElementById("cors-ok").addEventListener("click", async () => {
+      const p = document.getElementById("cors-out");
+      try {
+        const res = await fetch("https://jsonplaceholder.typicode.com/todos/1"); // the server sends Access-Control-Allow-Origin
+        const todo = await res.json();
+        p.textContent = "✅ Response readable (CORS allowed): " + todo.title;
+      } catch (err) {
+        p.textContent = "⛔ " + err.message + " (offline, or blocked by CORS: the browser hides the details)";
+      }
+    });
+  </script>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - localStorage only stores strings: "[object Object]" means you forgot
+      JSON.stringify.
+    - localStorage doesn't exist on the server (SSR / Next.js) -> use it in
+      effects/handlers only.
+    - Safari private mode / storage full -> setItem can throw -> try/catch.
+    - A CORS error can't be fixed by adding headers in the REQUEST from React;
+      the server must send the right RESPONSE headers.
+    - Access-Control-Allow-Origin: * doesn't work with credentials.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: localStorage vs sessionStorage vs cookies?
+    A: localStorage persists until cleared and is shared across tabs;
+       sessionStorage lives per tab; cookies are small, can expire, and are
+       sent to the server with every request (HttpOnly ones can't be read by JS).
+
+    Q: Where would you store an auth token?
+    A: Preferably an HttpOnly, Secure, SameSite cookie set by the server;
+       localStorage is readable by any injected script (XSS).
+
+    Q: What is CORS and who enforces it?
+    A: A browser mechanism that lets a server allow other origins to read its
+       responses via Access-Control-* headers; the browser enforces it, and it
+       is fixed on the server (or avoided with a dev proxy).
+
+    Q: What is a preflight request?
+    A: An automatic OPTIONS request the browser sends before "non-simple"
+       cross-origin requests (PUT/DELETE, JSON content type, custom headers)
+       to ask the server for permission.
+
+    Q: XSS vs CSRF?
+    A: XSS runs attacker code inside your page (prevent: escape output, avoid
+       innerHTML, CSP). CSRF makes the user's browser send authenticated
+       requests from another site (prevent: SameSite cookies, CSRF tokens).
+    ============================================================
+  -->
+</body>
+</html>

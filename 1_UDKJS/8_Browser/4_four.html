@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>9_Browser 4 - Todo list in vanilla JS</title>
+  <!--
+    Run: open 4_four.html in the browser.
+    Machine-coding pattern WITHOUT React, using everything from parts 1-3:
+    - form submit + preventDefault, trim / empty check
+    - state array -> render() (same idea as React: UI = f(state))
+    - createElement + textContent (XSS safe), dataset ids
+    - DocumentFragment + replaceChildren: one DOM update per render
+    - ONE delegated click listener on the <ul> (closest + data-action)
+    - localStorage persistence with safe JSON parsing
+    - basic a11y: label, aria-label on icon buttons, aria-live counter
+  -->
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] { flex: 1; padding: 6px; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #ddd; }
+    li span { flex: 1; overflow-wrap: anywhere; }
+    li.done span { text-decoration: line-through; color: #888; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <h1>Todos</h1>
+
+  <form id="todo-form">
+    <label for="todo-input" class="sr-only">New todo</label>
+    <input id="todo-input" name="title" type="text" placeholder="What needs doing?" autocomplete="off">
+    <button type="submit">Add</button>
+  </form>
+
+  <ul id="todo-list"></ul>
+  <p id="counter" aria-live="polite"></p>
+
+  <script>
+    // script at the end of <body>: the elements above already exist
+    const STORAGE_KEY = "todos";
+    const form = document.getElementById("todo-form");
+    const input = document.getElementById("todo-input");
+    const list = document.getElementById("todo-list");
+    const counter = document.getElementById("counter");
+
+    // ===== state =====
+    let todos = load();
+
+    function load() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return []; // corrupted storage -> start empty instead of crashing
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    function update() { // every state change goes through here
+      save();
+      render();
+    }
+
+    // ===== view: rebuild the list from state =====
+    function render() {
+      const frag = document.createDocumentFragment();
+
+      for (const todo of todos) {
+        const li = document.createElement("li");
+        li.dataset.id = todo.id;
+        li.classList.toggle("done", todo.done);
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.done;
+        checkbox.dataset.action = "toggle";
+        checkbox.setAttribute("aria-label", `Mark "${todo.title}" as done`);
+
+        const title = document.createElement("span");
+        title.textContent = todo.title; // user text -> textContent, never innerHTML
+
+        const del = document.createElement("button");
+        del.type = "button";            // not a submit button
+        del.dataset.action = "delete";
+        del.textContent = "✕";
+        del.setAttribute("aria-label", `Delete "${todo.title}"`);
+
+        li.append(checkbox, title, del);
+        frag.append(li);
+      }
+
+      list.replaceChildren(frag); // one DOM update
+
+      const left = todos.filter((t) => !t.done).length;
+      counter.textContent = `${left} item${left === 1 ? "" : "s"} left`;
+    }
+
+    // ===== events =====
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();                 // no page reload
+      const title = input.value.trim();
+      if (!title) return;                 // ignore empty / spaces only
+
+      todos.push({ id: `${Date.now()}-${Math.random()}`, title, done: false });
+      input.value = "";
+      input.focus();
+      update();
+    });
+
+    // ONE listener for all rows, including rows added later (delegation)
+    list.addEventListener("click", (e) => {
+      const actionEl = e.target.closest("[data-action]");
+      if (!actionEl || !list.contains(actionEl)) return;
+
+      const id = actionEl.closest("li").dataset.id;
+      const action = actionEl.dataset.action;
+
+      if (action === "delete") {
+        todos = todos.filter((t) => t.id !== id);
+      } else if (action === "toggle") {
+        todos = todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+      }
+      update();
+    });
+    // Note: "click" on a checkbox also fires for keyboard Space, so it works
+    // for keyboard users. "change" would work too.
+
+    render(); // first paint from saved state
+  </script>
+</body>
+</html>

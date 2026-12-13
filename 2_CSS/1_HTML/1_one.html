@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 1_HTML 1 — Document structure, the <head>, semantic elements, headings
+  Open this file in a browser (double-click, or VS Code "Live Server") and read the source next to it.
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content
+        https://developer.mozilla.org/en-US/docs/Glossary/Semantics
+-->
+<html lang="en">
+<!--
+  ============================================================
+  THE BASIC DOCUMENT
+
+  <!DOCTYPE html>   tells the browser to use STANDARDS mode (without it:
+                    "quirks mode", old buggy layout rules)
+  <html lang="en">  the language: screen readers pick the right voice,
+                    translation and hyphenation work. Arabic page:
+                    <html lang="ar" dir="rtl">
+  <head>            information ABOUT the page (not shown)
+  <body>            the content that is shown
+  ============================================================
+-->
+<head>
+  <!--
+    ============================================================
+    THE <head>
+    <meta charset="UTF-8">     text encoding; must come first. Without it
+                               Arabic/emoji can show as garbage characters
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+                               REQUIRED for responsive sites: without it a
+                               phone renders the page as a ~980px desktop
+                               page and zooms it out (media queries "don't work")
+    <title>                    tab title, bookmarks, search result title (SEO)
+    <meta name="description">  the snippet under the title in search results
+    <link rel="stylesheet">    CSS (render-blocking: 6_Browser/1)
+    <link rel="icon">          favicon
+    <script defer src>         JS without blocking parsing (6_Browser/1)
+    Open Graph meta (og:title, og:image) -> link previews on WhatsApp/LinkedIn
+    ============================================================
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1_HTML 1 — Document structure &amp; semantics</title>
+  <meta name="description" content="Notes on HTML document structure and semantic elements.">
+  <meta property="og:title" content="HTML structure notes">
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    /* outline every landmark on this page so you can SEE the structure */
+    .outlined header, .outlined nav, .outlined main, .outlined article,
+    .outlined section, .outlined aside, .outlined footer {
+      outline: 1px solid #b45309;
+      outline-offset: 2px;
+      margin: 6px;
+      padding: 6px;
+    }
+    .tag { font: 0.75rem monospace; color: #b45309; }
+  </style>
+</head>
+
+<body>
+  <h1>HTML 1 — Document structure &amp; semantic elements</h1>
+  <p class="subtitle">Read the comments in the source; the boxes below are live examples.</p>
+
+  <!--
+    ============================================================
+    WHAT "SEMANTIC" MEANS
+
+    Use the element that describes WHAT the content IS, not how it looks.
+    <div> and <span> mean nothing; <nav>, <article>, <button> carry meaning.
+
+    Why it matters:
+    1. ACCESSIBILITY: screen readers list headings and landmarks (main,
+       nav...) so users can jump around; a <button> is focusable and works
+       with Enter/Space for free, a <div onclick> isn't
+    2. SEO: search engines understand the main content, headings, articles
+    3. READABILITY & maintenance: the code explains itself
+    4. Free browser behavior: forms submit, links open in new tabs, <details>
+       toggles... without JavaScript
+    Style comes from CSS, never choose an element for its default look
+    (don't use <h3> because it's "the right size").
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    PAGE LANDMARKS (layout elements)
+
+    <header>   intro of the page or of a section (logo, title, nav)
+    <nav>      a block of MAIN navigation links (not every group of links)
+    <main>     the unique main content; ONE per page
+    <article>  self-contained content that makes sense on its own
+               (blog post, product card, comment, news item)
+    <section>  a thematic group of content, normally WITH a heading
+    <aside>    related but secondary (sidebar, related posts, ads)
+    <footer>   end of page/section (copyright, contacts, links)
+    <div>      no meaning: use only for styling/layout wrappers
+
+    article vs section: could you publish it alone (RSS, share link)?
+    -> article. Is it a chapter of something bigger? -> section.
+    ============================================================
+  -->
+  <section>
+    <h2>Landmarks — a typical page</h2>
+    <div class="demo outlined">
+      <header><span class="tag">&lt;header&gt;</span> Logo · Store name
+        <nav aria-label="Main"><span class="tag">&lt;nav&gt;</span>
+          <a href="#home">Home</a> · <a href="#products">Products</a> · <a href="#contact">Contact</a>
+        </nav>
+      </header>
+      <main><span class="tag">&lt;main&gt;</span>
+        <section aria-labelledby="fruit-heading"><span class="tag">&lt;section&gt;</span>
+          <h3 id="fruit-heading">Fresh fruit</h3>
+          <article><span class="tag">&lt;article&gt;</span>
+            <h4>Mango</h4>
+            <p>60 EGP / kg</p>
+          </article>
+          <article><span class="tag">&lt;article&gt;</span>
+            <h4>Apples</h4>
+            <p>40 EGP / kg</p>
+          </article>
+        </section>
+        <aside><span class="tag">&lt;aside&gt;</span> Today's offer: free delivery</aside>
+      </main>
+      <footer><span class="tag">&lt;footer&gt;</span> © 2026 · <a href="#privacy">Privacy</a></footer>
+    </div>
+    <!-- In a real page these are direct children of <body>; here they're inside a demo box. -->
+  </section>
+
+  <!--
+    ============================================================
+    HEADINGS — THE DOCUMENT OUTLINE
+
+    <h1>..<h6> build the outline of the page (like a table of contents).
+    - one <h1> per page (the page's main topic) is the common practice
+    - don't SKIP levels going down (h2 -> h4); going back up is fine
+    - pick the level by STRUCTURE, change the size with CSS
+    Screen reader users often navigate by headings first.
+    ============================================================
+  -->
+  <section>
+    <h2>Headings — a correct outline</h2>
+    <div class="demo">
+      <p class="label">(nested list = how assistive tech sees it)</p>
+      <ul>
+        <li>h1 Online store
+          <ul>
+            <li>h2 Fruit
+              <ul><li>h3 Mango</li><li>h3 Apples</li></ul>
+            </li>
+            <li>h2 Vegetables</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    BLOCK vs INLINE (the HTML side; CSS `display` changes it: 2_CSS_Basics/2)
+    Block by default: div, p, h1-h6, ul, ol, li, section, article, form,
+                      header, footer, table...
+                      -> start on a new line, take the full width
+    Inline by default: span, a, strong, em, img*, code, label, input*...
+                      -> flow inside text
+    Content rules: a <p> can't contain block elements (<p><div> breaks the
+    page: the browser closes the <p> early). Don't nest <a> inside <a>, or
+    interactive elements inside <button>.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    MORE MEANINGFUL ELEMENTS
+    <strong>   important (bold by default)      vs <b> just bold, no meaning
+    <em>       stress emphasis (italic)          vs <i> just italic / a term
+    <time datetime="2026-12-16">Wednesday</time> machine-readable date
+    <address>  contact info for the nearest article/body
+    <figure> + <figcaption>  image/diagram/code with a caption
+    <mark>     highlighted (search match)
+    <abbr title="...">  abbreviation
+    <details> + <summary>  native accordion (no JS)
+    <dialog>   native modal (10_Errors&Suspense&Portals/3 in 21_React)
+    ============================================================
+  -->
+  <section>
+    <h2>Native interactive elements (no JavaScript)</h2>
+    <div class="demo">
+      <details>
+        <summary>What does "semantic HTML" mean?</summary>
+        <p>Choosing elements by <strong>meaning</strong>, not by <em>appearance</em>.</p>
+      </details>
+      <p>Interview on <time datetime="2026-12-16">Wednesday, Dec 16</time>.</p>
+      <figure>
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Crect width='120' height='60' fill='%230f766e'/%3E%3C/svg%3E" alt="A green rectangle used as a sample chart" width="120" height="60">
+        <figcaption>Figure 1 — a caption that belongs to the image.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Missing <meta name="viewport"> -> mobile shows a zoomed-out desktop page.
+    - div-soup: <div class="button" onclick> is not focusable or keyboard
+      accessible. Use <button>.
+    - Several <main> elements, or <main> inside <article>/<aside> -> invalid.
+    - <section> without a heading is usually just a <div>.
+    - Choosing h1..h6 for size -> broken outline. Use CSS for size.
+    - Arabic pages need lang="ar" dir="rtl" (and logical CSS properties:
+      margin-inline-start instead of margin-left, 5_Modern_CSS/2).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: What is semantic HTML and why does it matter?
+    A: Using elements that describe the content's meaning (nav, main,
+       article, button). It improves accessibility, SEO, readability and
+       gives built-in browser behavior.
+
+    Q: article vs section vs div?
+    A: article = self-contained, could stand alone; section = a themed part
+       of something bigger, usually with a heading; div = no meaning, styling only.
+
+    Q: What does the viewport meta tag do?
+    A: Makes the layout viewport match the device width so responsive CSS
+       (media queries, %) works on phones.
+
+    Q: How should headings be used?
+    A: To describe the structure: one h1, no skipped levels; size is CSS.
+
+    Q: Why does DOCTYPE matter?
+    A: It puts the browser in standards mode instead of quirks mode.
+    ============================================================
+  -->
+</body>
+</html>

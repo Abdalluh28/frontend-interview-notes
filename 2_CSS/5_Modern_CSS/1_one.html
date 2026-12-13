@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 5_Modern_CSS 1 — Pseudo-elements, custom properties (variables) & theming, CSS functions, nesting
+  Open in a browser; click the theme buttons.
+  Docs: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Pseudo-elements
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Nesting/Using
+  (merged from _original/notes6.js and notes7.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5_Modern_CSS 1 — Variables, pseudo-elements, functions</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    /* ---------- pseudo-elements ---------- */
+    .required::after { content: " *"; color: #dc2626; }                 /* decoration without extra HTML */
+    .tooltip { position: relative; border-bottom: 1px dotted; cursor: help; }
+    .tooltip::after {
+      content: attr(data-tip);                                          /* text from an HTML attribute */
+      position: absolute; left: 0; bottom: 130%;
+      background: #111; color: #fff; padding: 4px 8px; border-radius: 4px; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .tooltip:hover::after, .tooltip:focus::after { opacity: 1; }
+    .quote::before { content: "“"; font-size: 2em; color: #0f766e; vertical-align: -0.4em; }
+    .ribbon { position: relative; overflow: hidden; }
+    .ribbon::before {
+      content: "NEW"; position: absolute; top: 10px; right: -28px; transform: rotate(45deg);
+      background: #dc2626; color: #fff; font-size: 0.7rem; padding: 2px 32px;
+    }
+    ::selection { background: #fde68a; }
+    input::placeholder { color: #9aa5b1; font-style: italic; }
+
+    /* ---------- custom properties & theming ---------- */
+    :root {
+      --color-bg: #ffffff;
+      --color-text: #1f2933;
+      --color-primary: #0f766e;
+      --radius: 8px;
+      --space: 1rem;
+    }
+    [data-theme="dark"] {                    /* override the SAME variables for a scope */
+      --color-bg: #1f2933;
+      --color-text: #f0f4f8;
+      --color-primary: #5eead4;
+    }
+    .themed { background: var(--color-bg); color: var(--color-text); padding: var(--space); border-radius: var(--radius); transition: background 0.3s, color 0.3s; }
+    .themed .btn { background: var(--color-primary); color: var(--color-bg); border: 0; padding: 6px 12px; border-radius: var(--radius); }
+    .themed .muted { color: var(--color-muted, #7b8794); }   /* fallback when not defined */
+
+    .btn-local { --btn-bg: #4338ca; background: var(--btn-bg); color: #fff; border: 0; padding: 6px 12px; border-radius: 6px; }
+    .btn-local.danger { --btn-bg: #dc2626; }   /* component variants by changing one variable */
+
+    /* ---------- functions ---------- */
+    .calc { width: calc(100% - 4rem); background: #ccfbf1; padding: 6px; }
+    .filters { display: flex; gap: 8px; }
+    .filters div { width: 70px; height: 50px; background: linear-gradient(135deg, #f59e0b, #db2777); border-radius: 6px; }
+    .f-blur { filter: blur(3px); }
+    .f-gray { filter: grayscale(1); }
+    .f-shadow { filter: drop-shadow(4px 4px 3px rgb(0 0 0 / 40%)); }
+    .glass { backdrop-filter: blur(6px); background: rgb(255 255 255 / 40%); }
+
+    /* ---------- native nesting ---------- */
+    .menu {
+      display: flex; gap: 8px; list-style: none; padding: 0;
+      & a { padding: 4px 8px; border-radius: 4px; text-decoration: none; }
+      & a:hover { background: #ccfbf1; }
+      & a.active { background: #0f766e; color: #fff; }
+      @media (max-width: 500px) { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Modern CSS 1 — Pseudo-elements, variables, functions, nesting</h1>
+
+  <!--
+    ============================================================
+    PSEUDO-ELEMENTS (::) — style a PART of an element / add generated boxes
+    ::before / ::after   insert a box as the first/last CHILD of the element.
+                         REQUIRE the content property (content: "" for empty
+                         shapes). Not in the DOM, not selectable, mostly not
+                         read by screen readers -> decoration only.
+                         Don't work on elements without children: img, input, br.
+    ::first-letter ::first-line ::marker ::placeholder ::selection ::backdrop
+    attr(data-x) inside content: shows an attribute's value (tooltips,
+    labels). In other properties attr() only works in some browsers so far.
+    Pseudo-CLASSES (:) are states/positions: 2_CSS_Basics/1.
+    ============================================================
+  -->
+  <section>
+    <h2>::before / ::after</h2>
+    <div class="demo">
+      <p class="required">Email (required marker from ::after)</p>
+      <p>Hover or focus: <span class="tooltip" data-tip="Text from data-tip via attr()" tabindex="0">tooltip</span></p>
+      <p class="quote">A decorative quote mark from ::before.</p>
+      <div class="box ribbon">A card with a ::before ribbon</div>
+      <p><input type="text" aria-label="Placeholder demo" placeholder="::placeholder is styled"> Select some text to see ::selection.</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    CUSTOM PROPERTIES (CSS VARIABLES)
+      :root { --color-primary: #0f766e; }        define (name starts with two dashes)
+      color: var(--color-primary);               use
+      color: var(--color-muted, gray);           fallback if undefined
+    - they CASCADE and INHERIT like normal properties -> redefine them in a
+      scope ([data-theme="dark"], .card, .btn.danger) and everything inside
+      updates
+    - LIVE at runtime: change them with JS ->
+      document.documentElement.style.setProperty("--color-primary", "#db2777")
+      (SASS variables are replaced at build time and can't do this)
+    - :root = the <html> element, but with class-level specificity
+    Uses: design tokens (colors, spacing, radius), theming (dark mode),
+    component variants, values passed from JS (--progress: 40%).
+    ============================================================
+  -->
+  <section>
+    <h2>Theming with variables</h2>
+    <div class="demo">
+      <div class="themed" id="themed">
+        <p>Theme switch only changes the variables on this box.</p>
+        <p class="muted">muted text uses a fallback value</p>
+        <button type="button" class="btn" id="toggle-theme">Toggle dark theme</button>
+        <button type="button" class="btn" id="random-primary">Random primary (JS)</button>
+      </div>
+      <p>
+        <button type="button" class="btn-local">--btn-bg default</button>
+        <button type="button" class="btn-local danger">.danger changes --btn-bg</button>
+      </p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    USEFUL FUNCTIONS
+    calc()  min() max() clamp()   math & fluid sizes (4_Responsive/1)
+    var()                          custom properties
+    attr()                         attribute values in content
+    url()                          images, fonts
+    linear/radial/conic-gradient() (2_CSS_Basics/3)
+    rgb() hsl() oklch() color-mix(in oklch, var(--primary) 70%, white)  colors
+    The FILTER property (not a function): filter: blur() brightness()
+      contrast() grayscale() sepia() drop-shadow() hue-rotate()
+    backdrop-filter: blur(8px)    blur what's BEHIND (frosted glass)
+    ============================================================
+  -->
+  <section>
+    <h2>calc() and filters</h2>
+    <div class="demo">
+      <div class="calc">width: calc(100% - 4rem)</div>
+      <br>
+      <div class="filters"><div></div><div class="f-blur"></div><div class="f-gray"></div><div class="f-shadow"></div></div>
+      <p class="label">none · blur · grayscale · drop-shadow</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    NATIVE CSS NESTING (all modern browsers, like SASS)
+      .menu {
+        display: flex;
+        & a { ... }            descendants (& = the parent selector)
+        & a:hover { ... }
+        &.open { ... }         same element with another class (no space)
+        @media (...) { ... }   media queries inside the rule
+      }
+    Keep nesting shallow (2-3 levels): deep nesting = high specificity.
+    ============================================================
+  -->
+  <section>
+    <h2>Nesting</h2>
+    <div class="demo">
+      <ul class="menu"><li><a href="#n1" class="active">Home</a></li><li><a href="#n2">Shop</a></li><li><a href="#n3">Orders</a></li></ul>
+    </div>
+  </section>
+
+  <script>
+    const themed = document.getElementById("themed");
+    document.getElementById("toggle-theme").addEventListener("click", () => {
+      themed.dataset.theme = themed.dataset.theme === "dark" ? "light" : "dark";
+    });
+    document.getElementById("random-primary").addEventListener("click", () => {
+      const hue = Math.floor(Math.random() * 360);
+      themed.style.setProperty("--color-primary", `hsl(${hue} 70% 40%)`); // variables are live at runtime
+    });
+  </script>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - ::before/::after without content -> nothing appears.
+    - ::after on <img>/<input> -> doesn't work (no children).
+    - Important text inside content: "" -> not selectable, often not read aloud.
+    - var() with a typo silently falls back to the inherited/initial value.
+    - Variables can't be used in media query conditions
+      (@media (min-width: var(--bp)) doesn't work).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: Pseudo-class vs pseudo-element?
+    A: A pseudo-class (:hover, :nth-child) selects an element in a state or
+       position; a pseudo-element (::before, ::first-letter) styles a part of
+       an element or adds a generated box.
+
+    Q: What's required for ::before/::after to render?
+    A: The content property (can be an empty string).
+
+    Q: CSS variables vs SASS variables?
+    A: CSS custom properties exist at runtime, cascade and inherit, can be
+       scoped and changed with JS (theming). SASS variables are compiled away.
+
+    Q: How would you implement dark mode?
+    A: Define color tokens as custom properties on :root, override them under
+       [data-theme="dark"] (and/or prefers-color-scheme), toggle the attribute
+       with JS and persist the choice in localStorage.
+    ============================================================
+  -->
+</body>
+</html>

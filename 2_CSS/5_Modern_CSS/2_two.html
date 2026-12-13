@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 5_Modern_CSS 2 — Transforms, transitions, keyframe animations, animation performance, reduced motion, logical properties (RTL)
+  Open in a browser; hover and click the demos.
+  Docs: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Transitions/Using
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Animations/Using
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values
+  (merged from _original/notes7.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5_Modern_CSS 2 — Transforms, transitions, animations</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    .t-row { display: flex; gap: 24px; flex-wrap: wrap; padding: 16px; }
+    .t-row div { width: 80px; height: 80px; background: #a5b4fc; display: grid; place-items: center; font-size: 0.75rem; border-radius: 6px; }
+    .move { transform: translate(20px, -10px); }
+    .scale { transform: scale(1.2); }
+    .rotate { transform: rotate(20deg); }
+    .skew { transform: skew(15deg); }
+    .combo { transform: translateY(-8px) rotate(-8deg) scale(0.9); }   /* applied right to left */
+
+    .card-hover {
+      width: 220px; padding: 12px; background: #fff; border: 1px solid #cbd2d9; border-radius: 10px;
+      transition: transform 200ms ease-out, box-shadow 200ms ease-out;   /* list properties, never "all" in production */
+    }
+    .card-hover:hover, .card-hover:focus-visible { transform: translateY(-6px); box-shadow: 0 12px 24px rgb(0 0 0 / 15%); }
+
+    .btn-press { transition: transform 100ms; }
+    .btn-press:active { transform: scale(0.95); }
+
+    .timing { display: grid; gap: 6px; }
+    .timing div { width: 40px; height: 24px; background: #0f766e; border-radius: 4px; transition: transform 1.2s; }
+    .timing:hover div { transform: translateX(240px); }
+    .linear { transition-timing-function: linear !important; }
+    .ease-in { transition-timing-function: ease-in !important; }
+    .ease-out { transition-timing-function: ease-out !important; }
+    .bounce { transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.6; } }
+    @keyframes slide-in { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    .spinner { width: 32px; height: 32px; border: 4px solid #cbd2d9; border-top-color: #0f766e; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .pulse { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #dc2626; animation: pulse 1.2s ease-in-out infinite; }
+    .slide { animation: slide-in 600ms ease-out both; }   /* both = keep "from" during the delay and "to" at the end */
+    .skeleton-line {
+      height: 14px; border-radius: 4px; margin: 6px 0;
+      background: linear-gradient(90deg, #e4e7eb 25%, #f5f7fa 50%, #e4e7eb 75%);
+      background-size: 200% 100%;
+      animation: skeleton 1.4s linear infinite;
+    }
+
+    /* animating height: auto (modern): interpolate-size + a transition */
+    .accordion-content { height: 0; overflow: hidden; transition: height 300ms ease; interpolate-size: allow-keywords; }
+    .accordion.open .accordion-content { height: auto; }
+
+    /* respect the user's OS setting */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* logical properties: follow the writing direction */
+    .logical { border-inline-start: 4px solid #0f766e; padding-inline: 12px; margin-block: 6px; text-align: start; background: #f0fdfa; }
+  </style>
+</head>
+<body>
+  <h1>Modern CSS 2 — Transforms, transitions, animations</h1>
+
+  <!--
+    ============================================================
+    TRANSFORM — move/scale/rotate/skew the element's RENDERED box
+    translate(x, y) translateX() translateY() | scale(1.2) | rotate(45deg) |
+    skew(10deg) | combined: transform: translateY(-8px) rotate(5deg)
+    (functions apply from RIGHT to LEFT; order changes the result)
+    transform-origin: center (default) | top left | 0 0
+    Individual properties also exist: translate: 10px 0; rotate: 5deg; scale: 1.1;
+    Key fact: transforms DON'T affect layout — neighbors don't move, no
+    reflow. That's why they're cheap to animate (6_Browser/1).
+    A transformed element creates a stacking context and becomes the
+    containing block for fixed/absolute children (3_Layout/1).
+    ============================================================
+  -->
+  <section>
+    <h2>Transforms (the neighbors never move)</h2>
+    <div class="demo t-row">
+      <div>none</div><div class="move">translate</div><div class="scale">scale 1.2</div>
+      <div class="rotate">rotate 20deg</div><div class="skew">skew</div><div class="combo">combined</div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    TRANSITION — animate between TWO states when a property changes
+    (hover, focus, a class added by JS)
+      transition: property duration timing-function delay;
+      transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+    timing functions: ease (default) | linear | ease-in (slow start, for
+    leaving) | ease-out (slow end, for entering: feels responsive) |
+    ease-in-out | cubic-bezier(...) | steps(4)
+    Put the transition on the BASE state so it animates both ways.
+    Avoid `transition: all` (animates things you didn't intend, slower).
+    UI durations: ~150-300ms; bigger moves a bit longer.
+    Discrete properties like display didn't animate; modern CSS adds
+    transition-behavior: allow-discrete and @starting-style for enter
+    animations, and interpolate-size for height: auto.
+    ============================================================
+  -->
+  <section>
+    <h2>Transitions</h2>
+    <div class="demo">
+      <div class="card-hover" tabindex="0">Hover or focus me: lift + shadow</div>
+      <p><button type="button" class="btn-press">Press me (scale on :active)</button></p>
+      <p class="label">Hover the box below to compare timing functions:</p>
+      <div class="timing">
+        <div class="linear"></div><div class="ease-in"></div><div class="ease-out"></div><div class="bounce"></div>
+      </div>
+      <p class="label">linear · ease-in · ease-out · custom bounce (cubic-bezier)</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    KEYFRAME ANIMATIONS — multi-step, can run by themselves and loop
+      @keyframes name { from {...} 50% {...} to {...} }
+      animation: name duration timing-function delay iteration-count direction fill-mode play-state;
+      animation: spin 1s linear infinite;
+    iteration-count: 1 | 3 | infinite
+    direction: normal | reverse | alternate | alternate-reverse
+    fill-mode: none (reset after) | forwards (keep the last frame) |
+               backwards (apply the first frame during the delay) | both
+    play-state: running | paused
+    Transition vs animation: transition = A -> B on a state change;
+    animation = keyframes, automatic, looping (spinners, skeletons, attention).
+    ============================================================
+  -->
+  <section>
+    <h2>Keyframe animations</h2>
+    <div class="demo">
+      <div class="t-row" style="align-items: center;">
+        <span class="spinner" role="status" aria-label="Loading"></span>
+        <span class="pulse" aria-hidden="true"></span>
+        <div class="slide">slide-in</div>
+      </div>
+      <p class="label">Skeleton loading placeholder:</p>
+      <div class="skeleton-line" style="width: 80%"></div>
+      <div class="skeleton-line" style="width: 60%"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Animating height: auto (interpolate-size; newer browsers)</h2>
+    <div class="demo accordion" id="acc">
+      <button type="button" id="acc-btn" aria-expanded="false" aria-controls="acc-content">Toggle details</button>
+      <div class="accordion-content" id="acc-content"><p>Smoothly opened content. Older browsers just open it instantly.</p></div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    PERFORMANCE: WHAT TO ANIMATE
+    Cheap (composited on the GPU, no layout): transform, opacity
+    Expensive: width, height, top/left, margin, padding (trigger LAYOUT
+    every frame -> jank), and box-shadow/filter (heavy PAINT)
+    -> move with transform: translate() instead of left/top; fade with
+       opacity; scale instead of width. (Details: 6_Browser/1)
+    will-change: transform -> hint before an animation; don't put it
+    everywhere (memory).
+
+    ACCESSIBILITY: prefers-reduced-motion
+    Some users get dizzy/sick from motion (vestibular disorders). Respect
+    the OS setting: disable or simplify big movements/parallax/autoplay
+    (see the @media rule in this page's style).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    LOGICAL PROPERTIES — RTL-ready CSS (important for Arabic sites)
+    physical: margin-left, padding-right, border-left, left, text-align: left
+    logical:  margin-inline-start, padding-inline-end, border-inline-start,
+              inset-inline-start, text-align: start
+              margin-block (top+bottom), padding-inline (left+right)
+    Logical properties FLIP automatically with dir="rtl". Write them by
+    default and the Arabic version needs almost no extra CSS.
+    ============================================================
+  -->
+  <section>
+    <h2>Logical properties (same CSS, LTR and RTL)</h2>
+    <div class="demo">
+      <p class="logical" dir="ltr">border-inline-start: left side in English</p>
+      <p class="logical" dir="rtl" lang="ar">نفس الـ CSS: الخط على اليمين في العربي</p>
+    </div>
+  </section>
+
+  <script>
+    const acc = document.getElementById("acc");
+    const accBtn = document.getElementById("acc-btn");
+    accBtn.addEventListener("click", () => {
+      const open = acc.classList.toggle("open");
+      accBtn.setAttribute("aria-expanded", String(open));
+    });
+  </script>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - transition on the :hover rule only -> animates in, snaps out.
+    - transition: all -> also animates colors/sizes you change later.
+    - Animating width/top/left -> janky on phones. Use transform/opacity.
+    - display: none can't be transitioned by default (use opacity/visibility,
+      or allow-discrete + @starting-style).
+    - Forgetting prefers-reduced-motion.
+    - Physical properties (margin-left) break RTL layouts.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: Transition vs animation?
+    A: A transition animates between two states when a property changes;
+       an animation uses @keyframes, can have many steps, start by itself,
+       loop and alternate.
+
+    Q: Which properties are cheap to animate and why?
+    A: transform and opacity: they can be handled by the compositor without
+       recalculating layout or repainting.
+
+    Q: What does animation-fill-mode: forwards do?
+    A: Keeps the styles of the last keyframe after the animation ends.
+
+    Q: How do you respect users who prefer less motion?
+    A: @media (prefers-reduced-motion: reduce) to disable or tone down
+       animations and transitions.
+
+    Q: What are logical properties?
+    A: Direction-relative properties (margin-inline-start, padding-block)
+       that adapt to the writing direction, making RTL support automatic.
+    ============================================================
+  -->
+</body>
+</html>

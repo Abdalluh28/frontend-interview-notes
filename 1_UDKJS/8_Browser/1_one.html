@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>9_Browser 1 - DOM, loading, forms</title>
+  <!-- Open this file in the browser, then open the console (F12). -->
+  <script>
+    // a normal <script> in <head> runs BEFORE the body is parsed
+    console.log("head script: body exists?", document.body !== null); // head script: body exists? false
+  </script>
+  <!-- defer: downloads in parallel, runs after the HTML is parsed -->
+  <script src="1_one.js" defer></script>
+</head>
+<body>
+  <h1 id="title">DOM notes</h1>
+
+  <ul id="list">
+    <li class="item">A</li>
+    <li class="item">B</li>
+  </ul>
+
+  <div id="box" data-user-id="42" data-role="admin"></div>
+
+  <input id="name" value="initial">
+
+  <form id="signup">
+    <input name="email" type="email" value="a@b.com">
+    <input name="age" type="number" value="25">
+    <select name="plan">
+      <option>free</option>
+      <option>pro</option>
+    </select>
+    <input type="checkbox" name="news" checked>
+    <button>Submit</button>
+  </form>
+
+  <div id="out"></div>
+</body>
+</html>

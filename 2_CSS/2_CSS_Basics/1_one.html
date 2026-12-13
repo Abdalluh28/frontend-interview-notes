@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 2_CSS_Basics 1 — Adding CSS, selectors, the cascade, specificity, inheritance
+  Open in a browser and read the source next to it. Change the CSS and refresh.
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Basic_selectors
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Introduction
+        https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity
+  (merged from _original/notes1.js and notes6.js)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2_CSS_Basics 1 — Selectors, cascade, specificity</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    /* ---------- selector demo ---------- */
+    .sel a[target="_blank"] { color: #dc2626; }          /* attribute */
+    .sel div > p { font-weight: 700; }                     /* child: direct only */
+    .sel h4 + p { color: #0f766e; }                        /* adjacent sibling: the very next one */
+    .sel h4 ~ span { background: #fde68a; }                /* general sibling: all later ones */
+    .sel li:nth-child(odd) { background: #f0fdfa; }        /* position */
+    .sel li:not(.done) { font-style: italic; }             /* negation */
+    .sel p::first-letter { font-size: 1.6em; }             /* pseudo-element */
+    .sel .card:has(img) { border-color: #4338ca; }         /* parent selector! */
+
+    /* ---------- specificity demo: which color wins? ---------- */
+    #winner { color: #16a34a; }               /* (1,0,0) ID          -> WINS over the rules below */
+    .spec p.text { color: #dc2626; }          /* (0,2,1) */
+    p.text { color: #9333ea; }                /* (0,1,1) */
+
+    .spec .order { color: #2563eb; }          /* (0,2,0) */
+    .spec .order { color: #b45309; }          /* same specificity -> the LATER one wins */
+
+    :where(.zero) p { color: #2563eb; }       /* :where() has 0 specificity -> easy to override */
+    p { color: inherit; }                     /* ... by this plain element selector */
+
+    .imp { color: #dc2626 !important; }       /* beats everything without !important */
+    #imp-id { color: #16a34a; }               /* loses despite the ID */
+
+    /* ---------- inheritance demo ---------- */
+    .parent { color: #4338ca; border: 2px solid #4338ca; font-family: Georgia, serif; padding: 6px; }
+    .child-default { }                        /* color & font INHERITED, border NOT */
+    .child-inherit { border: inherit; }       /* force inheritance of a non-inherited property */
+    .child-initial { color: initial; }        /* back to the CSS default (black) */
+  </style>
+</head>
+<body>
+  <h1>CSS Basics 1 — Selectors, the cascade, specificity, inheritance</h1>
+
+  <!--
+    ============================================================
+    WHAT CSS IS & 3 WAYS TO ADD IT
+    CSS (Cascading Style Sheets) controls presentation: layout, colors,
+    spacing, fonts, animation. "Cascading" = many rules can target the same
+    element; the CASCADE decides which wins.
+
+    1. Inline:    <p style="color: red">      highest priority, not reusable
+    2. Internal:  <style> in the <head>       one page only (this file)
+    3. External:  <link rel="stylesheet" href="style.css">   reusable, cached
+                  -> the normal way
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    SELECTORS
+    *            universal
+    p            type (element)
+    .card        class          (reusable; the main tool)
+    #header      id             (unique; avoid for styling: too strong)
+    [type="email"]  attribute   (also [href^="https"], [href$=".pdf"], [data-state="open"])
+    A B          descendant (any depth)
+    A > B        child (direct children only)
+    A + B        adjacent sibling (the next one)
+    A ~ B        general sibling (all later siblings)
+    A, B         grouping (same rules for both)
+
+    Pseudo-classes (:)  a STATE or POSITION
+      :hover :focus :focus-visible :active :visited :checked :disabled
+      :first-child :last-child :nth-child(2n+1) :nth-of-type() :empty
+      :not(.x)   :is(.a, .b)   :where(.a, .b)
+      :has(img)  "parent/relational" selector: .card:has(img) = a card that
+                 CONTAINS an image; form:has(:invalid) = a form with an error
+    Pseudo-elements (::)  a PART of an element (5_Modern_CSS/1)
+      ::before ::after ::first-letter ::first-line ::marker ::placeholder ::selection
+    ============================================================
+  -->
+  <section>
+    <h2>Selectors in action</h2>
+    <div class="demo sel">
+      <p>Links: <a href="#a">normal</a> · <a href="#b" target="_blank">target=_blank (red: attribute selector)</a></p>
+      <div><p>Direct child of div (bold)</p><section><p>Grandchild (not bold)</p></section></div>
+      <h4>A heading</h4>
+      <p>The paragraph right after h4 (green: +)</p>
+      <span>later sibling span (yellow: ~)</span>
+      <ul>
+        <li class="done">done (odd row)</li>
+        <li>todo (italic: :not(.done))</li>
+        <li class="done">done (odd row)</li>
+      </ul>
+      <div class="card box">card without image</div>
+      <div class="card box"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%234338ca'/%3E%3C/svg%3E" alt="" width="16" height="16"> card WITH an image (blue border: :has)</div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    THE CASCADE — HOW THE BROWSER PICKS THE WINNER
+    When several declarations set the same property on the same element,
+    compare in this order and stop at the first difference:
+    1. ORIGIN & IMPORTANCE: browser default < your styles < your !important
+       (and inline styles count as more specific than any selector)
+    2. CASCADE LAYERS (@layer): later layers beat earlier ones; styles
+       outside any layer beat layered styles
+    3. SPECIFICITY (below)
+    4. ORDER OF APPEARANCE: the LAST one wins
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    SPECIFICITY — written as (IDs, classes, types)
+    count in each column, compare left to right (no carrying over:
+    11 classes never beat 1 ID):
+      #nav               (1,0,0)
+      .btn.primary       (0,2,0)
+      [type="text"]      (0,1,0)   attributes and pseudo-classes count as classes
+      :hover             (0,1,0)
+      ul li a            (0,0,3)
+      ::before           (0,0,1)   pseudo-elements count as types
+      *, combinators     (0,0,0)
+    :is(), :not(), :has()  = the MOST specific selector inside them
+    :where()              = always 0  (great for defaults that are easy to override)
+    inline style=""       beats any selector
+    !important            beats all normal declarations (avoid: hard to override)
+
+    Practical rules: style with classes, keep specificity low and flat,
+    avoid IDs and !important, use :where() for base styles.
+    ============================================================
+  -->
+  <section>
+    <h2>Specificity &amp; order — predict the color, then check</h2>
+    <div class="demo spec">
+      <p class="text" id="winner">#winner (1,0,0) beats .spec p.text (0,2,1) → green</p>
+      <p class="text">.spec p.text (0,2,1) beats p.text (0,1,1) → red</p>
+      <p class="order">Same specificity: the later rule wins → brown</p>
+      <div class="zero"><p>:where() gives 0 specificity → plain <code>p</code> overrides it</p></div>
+      <p class="imp" id="imp-id">!important beats the ID → red</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    CASCADE LAYERS (@layer) — order whole groups of CSS
+      @layer reset, base, components, utilities;
+      @layer components { .btn { ... } }
+      @layer utilities  { .mt-4 { ... } }
+    A later LAYER wins even with LOWER specificity, so utilities always
+    beat components without !important. (Tailwind v4 uses layers.)
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    INHERITANCE
+    Some properties pass from parent to children automatically:
+      INHERITED: color, font-*, line-height, text-align, letter-spacing,
+                 visibility, cursor, list-style (mostly TEXT properties)
+      NOT inherited: margin, padding, border, width/height, background,
+                 display, position (BOX properties)
+    Keywords for any property:
+      inherit  take the parent's value
+      initial  the property's default from the spec
+      unset    inherit if it's an inherited property, else initial
+      revert   back to the browser's default style
+    Inherited values have NO specificity: any rule targeting the element
+    itself (even *) beats an inherited value.
+    ============================================================
+  -->
+  <section>
+    <h2>Inheritance</h2>
+    <div class="demo">
+      <div class="parent">
+        Parent: purple, serif, with a border
+        <p class="child-default">Child: color and font inherited, border NOT</p>
+        <p class="child-inherit">Child with border: inherit</p>
+        <p class="child-initial">Child with color: initial (black)</p>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - Styles "not applying": a more specific rule wins. DevTools > Elements >
+      Styles shows crossed-out declarations and why.
+    - Fighting specificity with more IDs / !important -> an arms race.
+    - :hover styles that don't work on links: order matters
+      (a:link, a:visited, a:focus, a:hover, a:active).
+    - Space matters: .a .b (descendant) vs .a.b (same element has both classes).
+    - :has() is powerful but can be costly on huge pages; keep it scoped.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: How does the browser decide which CSS rule applies?
+    A: The cascade: origin/importance, then cascade layers, then specificity,
+       then source order (last wins).
+
+    Q: How is specificity calculated?
+    A: (IDs, classes/attributes/pseudo-classes, types/pseudo-elements),
+       compared column by column. Inline styles beat selectors; !important
+       beats normal declarations; :where() is 0; :is/:not/:has take their
+       most specific argument.
+
+    Q: What's the difference between :is() and :where()?
+    A: Same matching, but :where() always has zero specificity.
+
+    Q: Which properties inherit?
+    A: Mostly text-related ones (color, font, line-height); box properties
+       (margin, padding, border, background) don't. inherit/initial/unset/revert
+       control it.
+
+    Q: What does :has() do?
+    A: Selects an element based on what it contains (or what follows it):
+       a "parent selector", e.g. .card:has(img), form:has(:invalid).
+    ============================================================
+  -->
+</body>
+</html>

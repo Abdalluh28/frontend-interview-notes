@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<!--
+  15_CSS / 1_HTML 4 — Accessibility (a11y): keyboard, focus, ARIA (only when needed), live regions, color contrast
+  Open in a browser and use ONLY the keyboard (Tab, Shift+Tab, Enter, Space, Esc).
+  Docs: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility
+        https://www.w3.org/WAI/ARIA/apg/
+        https://www.w3.org/WAI/WCAG22/quickref/
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1_HTML 4 — Accessibility</title>
+  <link rel="stylesheet" href="../_shared/demo.css">
+  <style>
+    /* show focus for keyboard users, not on every mouse click */
+    :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+    /* visually hidden but still read by screen readers */
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+
+    .skip-link { position: absolute; left: 8px; top: -40px; background: #111; color: #fff; padding: 6px 10px; }
+    .skip-link:focus { top: 8px; }   /* appears only when focused with Tab */
+
+    .fake-button { display: inline-block; background: #e5e7eb; padding: 6px 10px; cursor: pointer; }
+    .menu { list-style: none; padding: 0; margin: 4px 0 0; border: 1px solid #cbd2d9; width: 180px; }
+    .menu a { display: block; padding: 6px 10px; }
+    .low-contrast { color: #b7bdc6; }
+    .good-contrast { color: #374151; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <h1>HTML 4 — Accessibility</h1>
+
+  <!--
+    ============================================================
+    WHY ACCESSIBILITY
+    People use the web with screen readers (NVDA, VoiceOver, TalkBack),
+    keyboard only, zoom, voice control, high contrast... Accessible sites
+    also work better for EVERYONE (keyboard power users, bright sunlight,
+    slow networks) and are a legal requirement in many countries.
+    Standard: WCAG (levels A, AA, AAA; most products target AA).
+
+    The order of tools:
+    1. SEMANTIC HTML first (1_one.html): button, a, label, headings, landmarks
+       -> 80% of accessibility for free
+    2. Keyboard + visible focus
+    3. ARIA only for what HTML can't express
+    ============================================================
+  -->
+
+  <main id="main-content">
+
+  <!--
+    ============================================================
+    KEYBOARD & FOCUS
+    - everything clickable must be reachable with Tab and usable with
+      Enter/Space. Native button/a/input are; a div with onclick is NOT.
+    - never remove focus outlines without a replacement (outline: none is
+      a classic bug). Use :focus-visible to show it for keyboard users only.
+    - tabindex="0"   make a custom element focusable in normal order
+      tabindex="-1"  focusable only from JS (el.focus()), e.g. a heading
+                     you move focus to after navigation, or a modal
+      tabindex="1+"  DON'T: it breaks the natural order
+    - visual order should match DOM order (CSS order/flex-direction can
+      confuse keyboard users)
+    - skip link: first focusable element, jumps over the navigation
+      (press Tab once on this page)
+    ============================================================
+  -->
+  <section>
+    <h2>Real button vs div "button" — try with Tab + Enter</h2>
+    <div class="demo">
+      <button type="button" id="real">Real button</button>
+      <div class="fake-button" id="fake">Div "button"</div>
+      <p id="kb-log" class="label" aria-live="polite">Use the keyboard on both.</p>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    ARIA — Accessible Rich Internet Applications
+    ARIA adds roles, states and properties for assistive tech. It does NOT
+    add behavior (no keyboard support, no focus): you must code that.
+
+    FIRST RULE OF ARIA: if a native element or attribute exists, use it
+    instead. <button> beats <div role="button" tabindex="0" onkeydown...>.
+    "No ARIA is better than bad ARIA."
+
+    Most useful pieces:
+    aria-label="Close"        name for an element with no visible text
+                              (icon buttons)
+    aria-labelledby="id"      name from another element's text
+    aria-describedby="id"     extra description (hints, errors)
+    aria-expanded="true|false"  state of a toggle (menus, accordions)
+    aria-controls="id"        which element it toggles
+    aria-current="page"       the current link in a nav
+    aria-hidden="true"        hide decorative things (icons) from readers
+    aria-invalid="true"       field with an error
+    aria-live="polite"        announce changes (toasts, results count)
+    role="alert"              important message, announced immediately
+    role="dialog" + aria-modal (or just use <dialog>)
+    ============================================================
+  -->
+  <section>
+    <h2>Icon button and a disclosure menu (aria-label, aria-expanded)</h2>
+    <div class="demo">
+      <button type="button" aria-label="Close notification">
+        <span aria-hidden="true">✕</span>
+      </button>
+
+      <nav aria-label="Account">
+        <button type="button" id="menu-btn" aria-expanded="false" aria-controls="account-menu">Account ▾</button>
+        <ul class="menu" id="account-menu" hidden>
+          <li><a href="#profile" aria-current="page">Profile</a></li>
+          <li><a href="#orders">Orders</a></li>
+          <li><a href="#logout">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    LIVE REGIONS — ANNOUNCE DYNAMIC CHANGES
+    Screen readers don't notice content that changes without focus moving
+    (search results count, "Saved!", form errors). Put the text in an
+    element that already EXISTS with aria-live="polite" (or role="status"),
+    then change its text. role="alert" interrupts (use for errors only).
+    ============================================================
+  -->
+  <section>
+    <h2>Live region</h2>
+    <div class="demo">
+      <button type="button" id="save">Save</button>
+      <span role="status" id="status"></span>
+    </div>
+  </section>
+
+  <!--
+    ============================================================
+    VISUAL ACCESSIBILITY
+    - COLOR CONTRAST: text at least 4.5:1 against its background (3:1 for
+      large text/icons) — check in DevTools (inspect the color).
+    - Don't use color ALONE to convey meaning (red border = error): add text
+      or an icon.
+    - Support zoom to 200% and text resizing: use rem, avoid fixed heights.
+    - prefers-reduced-motion: tone down animations (5_Modern_CSS/2).
+    - Touch targets: around 44x44px or at least 24x24px with spacing.
+    ============================================================
+  -->
+  <section>
+    <h2>Contrast</h2>
+    <div class="demo">
+      <p class="low-contrast">❌ Light gray text: hard to read (fails 4.5:1).</p>
+      <p class="good-contrast">✅ Dark gray text: readable (passes).</p>
+      <p>Hidden text for screen readers: <span class="visually-hidden">this sentence is only read aloud</span>(inspect me)</p>
+    </div>
+  </section>
+
+  </main>
+
+  <script>
+    const log = (msg) => (document.getElementById("kb-log").textContent = msg);
+    document.getElementById("real").addEventListener("click", () => log("Real button activated ✅ (click, Enter or Space)"));
+    document.getElementById("fake").addEventListener("click", () => log("Div clicked — but you can't reach it with Tab ❌"));
+
+    const menuBtn = document.getElementById("menu-btn");
+    const menu = document.getElementById("account-menu");
+    menuBtn.addEventListener("click", () => {
+      const open = menuBtn.getAttribute("aria-expanded") === "true";
+      menuBtn.setAttribute("aria-expanded", String(!open)); // keep the ARIA state in sync
+      menu.hidden = open;
+      if (!open) menu.querySelector("a").focus();
+    });
+    menu.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {                // Esc closes and returns focus
+        menu.hidden = true;
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.focus();
+      }
+    });
+
+    document.getElementById("save").addEventListener("click", () => {
+      const status = document.getElementById("status");
+      status.textContent = "Saving...";
+      setTimeout(() => (status.textContent = "Saved ✅"), 800); // announced by screen readers
+    });
+  </script>
+
+  <!--
+    ============================================================
+    HOW TO TEST QUICKLY
+    1. Unplug the mouse: can you do everything with Tab/Enter/Space/Esc?
+       Is the focus always visible?
+    2. DevTools > Lighthouse > Accessibility; or the axe DevTools extension
+    3. DevTools > Elements > Accessibility pane: see each element's name/role
+    4. Turn on a screen reader (NVDA on Windows, VoiceOver on Mac/iPhone)
+       for a few minutes
+    In React: eslint-plugin-jsx-a11y; Testing Library's getByRole only finds
+    accessible elements (21_React/16_Testing).
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    GOTCHAS
+    - outline: none on :focus with no replacement -> keyboard users are lost.
+    - role="button" on a div without tabindex and key handlers -> still broken.
+    - aria-label on a div/span with no role -> usually ignored.
+    - aria-hidden="true" on something focusable -> a "ghost" focus stop.
+    - Live region created at the same time as its text -> often not announced;
+      the element must exist first.
+    - display: none / hidden removes content from screen readers too; use the
+      visually-hidden class to hide only visually.
+    ============================================================
+  -->
+
+  <!--
+    ============================================================
+    QUICK REVIEW
+
+    Q: What's the first rule of ARIA?
+    A: Don't use ARIA if a native HTML element or attribute does the job;
+       ARIA changes semantics but adds no behavior.
+
+    Q: How do you make a custom component keyboard accessible?
+    A: Prefer native elements; otherwise tabindex="0", handle Enter/Space
+       (and arrows/Esc where expected), keep visible focus and correct ARIA states.
+
+    Q: tabindex 0 vs -1?
+    A: 0 adds an element to the normal tab order; -1 makes it focusable only
+       programmatically. Positive values should be avoided.
+
+    Q: How do you announce dynamic updates to screen readers?
+    A: A live region (aria-live="polite" / role="status", role="alert" for
+       urgent errors) that exists before its text changes.
+
+    Q: How do you hide something visually but keep it for screen readers?
+    A: A visually-hidden utility class (1px clipped box), not display:none.
+
+    Q: Minimum text contrast?
+    A: 4.5:1 for normal text, 3:1 for large text (WCAG AA).
+    ============================================================
+  -->
+</body>
+</html>
